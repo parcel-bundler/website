@@ -219,6 +219,8 @@ To make Parcel ignore one of these fields, specify `false` in the `targets` fiel
 
 See [Building a library with Parcel](/getting-started/library/) for an intro to building libraries with Parcel.
 
+For declarations from multiple entry points, see [Declarations for multiple targets](/languages/typescript/#declarations-for-multiple-targets).
+
 ## Target options
 
 ### `context`
