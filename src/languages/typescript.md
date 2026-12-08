@@ -97,6 +97,56 @@ When building a library, Parcel can extract the types from your entry point and 
 
 See [Building a library with Parcel](/getting-started/library/) for more details.
 
+### Declarations for multiple targets
+
+For a library with multiple entry points, add a separate declaration target for each entry point. Give each declaration target a `.d.ts` output path in a top-level field of `package.json`. In `.parcelrc`, use the same name for the target and its [named transformer pipeline](/features/plugins/#named-pipelines).
+
+For example, this configuration builds JavaScript and declarations for `src/alpha.ts` and `src/beta.ts`. Install `@parcel/transformer-typescript-types` and `@parcel/packager-ts` as development dependencies, then run `parcel build`.
+
+{% sample %}
+{% samplefile "package.json" %}
+
+```json
+{
+  "main": "dist/alpha.js",
+  "beta": "dist/beta.js",
+  "alpha-types": "dist/alpha.d.ts",
+  "beta-types": "dist/beta.d.ts",
+  "targets": {
+    "main": {
+      "source": "src/alpha.ts"
+    },
+    "beta": {
+      "source": "src/beta.ts",
+      "isLibrary": true,
+      "outputFormat": "commonjs"
+    },
+    "alpha-types": {
+      "source": "src/alpha.ts"
+    },
+    "beta-types": {
+      "source": "src/beta.ts"
+    }
+  }
+}
+```
+
+{% endsamplefile %}
+{% samplefile ".parcelrc" %}
+
+```json
+{
+  "extends": "@parcel/config-default",
+  "transformers": {
+    "alpha-types:*.ts": ["@parcel/transformer-typescript-types"],
+    "beta-types:*.ts": ["@parcel/transformer-typescript-types"]
+  }
+}
+```
+
+{% endsamplefile %}
+{% endsample %}
+
 ## Type checking
 
 By default, Parcel does not perform any type checking. The recommended way to type check is by using an editor with TypeScript support (such as VSCode), and using `tsc` to type check your code in CI. You can configure this using npm scripts to run alongside your build, tests, and linting.
