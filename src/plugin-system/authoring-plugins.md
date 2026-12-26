@@ -54,7 +54,6 @@ Parcel emulates the subset of Node's built-in modules that plugins and the compi
 
 Some things are not supported:
 
-- The `fs` module is read-only: it supports reading files, `stat`, `readdir`, `realpath`, `readlink`, and `glob`, but not writing files.
 - There is no network access, no child processes or worker threads, and no timers such as `setTimeout`.
 - Native Node addons (`.node` files) cannot be loaded.
 
