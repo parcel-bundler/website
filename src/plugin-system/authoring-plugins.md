@@ -113,16 +113,42 @@ Because the same plugin may appear multiple times in a `.parcelrc` with differen
 
 ### Invalidation
 
-Some plugins wrap a compiler or tool which has its own config loading mechanism built in (e.g. Babel's `babel.config.json`), or read other files from the file system. Parcel automatically tracks all of the files that JavaScript plugins read with the `fs` module, along with the source files of the plugins themselves and all of their dependencies. When one of these files changes, Parcel rebuilds the whole project, since the plugin's results may depend on it.
+Many plugins read other files from the file system, in addition to the input they receive. Parcel tracks these files so that it can re-run the plugin when they change.
+
+Every method of a JavaScript plugin that returns a result receives an `fs` object. It has the same API as the methods of the Node [`fs`](https://nodejs.org/api/fs.html) module that read files, including `fs.promises`. When a file that was read using `fs` changes, Parcel only updates the results that depend on it. The same is true when a file that was checked for (e.g. using `fs.existsSync`) is created or deleted, or when a new file matches a glob passed to `fs.globSync`.
+
+```javascript
+import {Transformer} from '@parcel/plugin';
+import path from 'path';
+
+export default new Transformer({
+  async transform({asset, options, fs}) {
+    let banner = fs.readFileSync(
+      path.join(options.projectRoot, 'banner.txt'),
+      'utf8',
+    );
+    asset.setCode(`/* ${banner} */\n${asset.getCode()}`);
+  },
+});
+```
+
+In the above example, changing `banner.txt` runs the transformer again for the assets that it applies to, but does not affect the rest of the build. What is updated depends on the type of plugin:
+
+- **[Transformers](transformer.md) and [Resolvers](resolver.md)** – The asset is transformed again, and its dependencies are resolved again.
+- **[Namers](namer.md), [Linkers](linker.md), and [Optimizers](optimizer.md)** – Bundles are named, linked, and packaged again, without re-running transformers.
+- **[Entry resolvers](entry-resolver.md)** – Entries are resolved again, and the whole project is rebuilt.
+
+The `fs` object can only be used during the call that it was passed to. Avoid storing anything derived from a file that was read this way in module-level state, because Parcel won't know that later results depend on it.
+
+Some plugins wrap a compiler or tool that reads files itself (e.g. Babel's `babel.config.json`). Parcel also tracks the files that JavaScript plugins and their dependencies read using the Node `fs` module, along with their own source files. However, since these could be cached by the plugin, Parcel rebuilds the whole project when one of them changes. Prefer the `fs` object when you have the choice. Some tools also accept a custom file system to read from.
 
 When a transformer needs to resolve a dependency itself (e.g. to inline an imported file), use the `resolve` function passed to `transform`. This resolves a specifier using the resolvers configured in `.parcelrc`, exactly as a dependency of the asset would be, and only invalidates the asset being transformed when the result would change. Like a dependency, it accepts an `importType` option describing how the file will be used. A file resolved as `javascript` (the default) must have a transformer that turns it into JavaScript, so pass `importType: 'url'` to resolve any file, e.g. one you will read yourself. It returns `{filePath, pipeline, query, sideEffects}`, `{isExternal: true}` or `{isExcluded: true}`, or `null` when no resolver resolves the specifier, and rejects with the resolvers' diagnostics when one fails.
 
 ```javascript
 import {Transformer} from '@parcel/plugin';
-import fs from 'fs';
 
 export default new Transformer({
-  async transform({asset, resolve}) {
+  async transform({asset, resolve, fs}) {
     let {filePath} = await resolve(asset.filePath, './included.txt', {
       importType: 'url',
     });
@@ -138,14 +164,16 @@ All plugins must follow a naming system:
 
 <div style="font-size: 0.9em">
 
-|              | Official package             | Community packages          | Private company/scoped team packages |
-| ------------ | ---------------------------- | --------------------------- | ------------------------------------ |
-| Configs      | `@parcel/config-{name}`      | `parcel-config-{name}`      | `@scope/parcel-config[-{name}]`      |
-| Resolvers    | `@parcel/resolver-{name}`    | `parcel-resolver-{name}`    | `@scope/parcel-resolver[-{name}]`    |
-| Transformers | `@parcel/transformer-{name}` | `parcel-transformer-{name}` | `@scope/parcel-transformer[-{name}]` |
-| Namers       | `@parcel/namer-{name}`       | `parcel-namer-{name}`       | `@scope/parcel-namer[-{name}]`       |
-| Optimizers   | `@parcel/optimizer-{name}`   | `parcel-optimizer-{name}`   | `@scope/parcel-optimizer[-{name}]`   |
-| Reporters    | `@parcel/reporter-{name}`    | `parcel-reporter-{name}`    | `@scope/parcel-reporter[-{name}]`    |
+|                 | Official package                | Community packages             | Private company/scoped team packages    |
+| --------------- | ------------------------------- | ------------------------------ | --------------------------------------- |
+| Configs         | `@parcel/config-{name}`         | `parcel-config-{name}`         | `@scope/parcel-config[-{name}]`         |
+| Entry resolvers | `@parcel/entry-resolver-{name}` | `parcel-entry-resolver-{name}` | `@scope/parcel-entry-resolver[-{name}]` |
+| Resolvers       | `@parcel/resolver-{name}`       | `parcel-resolver-{name}`       | `@scope/parcel-resolver[-{name}]`       |
+| Transformers    | `@parcel/transformer-{name}`    | `parcel-transformer-{name}`    | `@scope/parcel-transformer[-{name}]`    |
+| Namers          | `@parcel/namer-{name}`          | `parcel-namer-{name}`          | `@scope/parcel-namer[-{name}]`          |
+| Linkers         | `@parcel/linker-{name}`         | `parcel-linker-{name}`         | `@scope/parcel-linker[-{name}]`         |
+| Optimizers      | `@parcel/optimizer-{name}`      | `parcel-optimizer-{name}`      | `@scope/parcel-optimizer[-{name}]`      |
+| Reporters       | `@parcel/reporter-{name}`       | `parcel-reporter-{name}`       | `@scope/parcel-reporter[-{name}]`       |
 
 </div>
 

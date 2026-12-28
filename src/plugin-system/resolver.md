@@ -125,27 +125,354 @@ Configuration for a Resolver plugin is specified in the user's `.parcelrc`. Java
 
 ## Virtual modules
 
-Rather than resolving to a file on the file system, Resolvers may also return `code` directly. This allows programmatically generating virtual modules on demand. You must still return a `filePath` as well, however, as this indicates where any dependencies in the code should be resolved relative to, as well as how the source code should be processed by transformers (e.g. by file extension). Virtual modules are currently only supported in JavaScript plugins.
+Resolvers can also resolve to modules that don't exist on the file system, and generate their code. These are called virtual modules. To do this, return <api-name js="load: true" rust="ResolveResult::load()" go="parcel.Virtual()" swift=".virtual()"></api-name> along with a file path, and implement the <api-name js="load" rust="load" go="Load" swift="load(_:options:)"></api-name> method to generate the code. The file path determines how the code is processed by transformers (e.g. by file extension), and where dependencies in the code are resolved relative to, but the file does not need to exist.
 
-<!-- TODO(v3): native resolvers can't return code. The native ResolveResult only has None / Resolved { file_path, pipeline } / External / Excluded (crates/parcel-plugin/src/lib.rs, plugin-go/parcel.go ResolveResult, plugin-swift Dependency.swift ResolveResult). Same for `sideEffects` and `query`. -->
+This example implements a `virtual:routes` module, which maps the name of each file in the `routes` directory to a function that loads it.
+
+<code-tabs>
+
+```javascript/8,14-22
+import {Resolver} from '@parcel/plugin';
+import path from 'path';
+
+export default new Resolver({
+  resolve({specifier, options}) {
+    if (specifier === 'virtual:routes') {
+      return {
+        filePath: path.join(options.projectRoot, 'virtual-routes.js'),
+        load: true,
+      };
+    }
+
+    return null;
+  },
+  load({options, fs}) {
+    let files = fs.globSync('routes/*.js', {cwd: options.projectRoot});
+    let routes = files.sort().map(file => {
+      let name = JSON.stringify(path.basename(file, '.js'));
+      return `${name}: () => import(${JSON.stringify('./' + file)}),`;
+    });
+
+    return `export default {${routes.join('\n')}};`;
+  },
+});
+```
+
+```rust
+impl Plugin for MyResolver {
+  fn resolve(
+    &self,
+    _dependency: &Dependency,
+    specifier: &str,
+    _pipeline: Option<&str>,
+    options: &Options,
+  ) -> Result<ResolveResult, Diagnostic> {
+    if specifier == "virtual:routes" {
+      return Ok(ResolveResult::load(
+        options.project_root().join("virtual-routes.js"),
+      ));
+    }
+
+    Ok(ResolveResult::None)
+  }
+
+  fn load(&self, asset: &mut Asset, options: &Options) -> Result<(), Diagnostic> {
+    let files = options
+      .glob(options.project_root().join("routes/*.js"))
+      .map_err(|e| Diagnostic::new(e.to_string()))?;
+    let routes: String = files
+      .iter()
+      .filter_map(|file| file.file_stem()?.to_str())
+      .map(|name| format!("{name:?}: () => import(\"./routes/{name}.js\"),\n"))
+      .collect();
+
+    asset.set_content(format!("export default {{{routes}}};"));
+    Ok(())
+  }
+}
+```
+
+```go
+func (r *MyResolver) Resolve(_ *parcel.Dependency, specifier, _ string, options *parcel.Options) (parcel.ResolveResult, error) {
+	if specifier == "virtual:routes" {
+		return parcel.Virtual(filepath.Join(options.ProjectRoot(), "virtual-routes.js"), ""), nil
+	}
+
+	return parcel.ResolveResult{}, nil
+}
+
+func (r *MyResolver) Load(asset *parcel.Asset, options *parcel.Options) error {
+	files, err := options.Glob(filepath.Join(options.ProjectRoot(), "routes/*.js"))
+	if err != nil {
+		return err
+	}
+
+	var code strings.Builder
+	code.WriteString("export default {")
+	for _, file := range files {
+		name := strings.TrimSuffix(filepath.Base(file), ".js")
+		fmt.Fprintf(&code, "%q: () => import(%q),\n", name, "./routes/"+name+".js")
+	}
+	code.WriteString("};")
+
+	asset.SetContent(code.String())
+	return nil
+}
+```
+
+```swift
+struct MyResolver: Resolver, Loader {
+  func resolve(
+    _ dependency: Dependency, specifier: String, pipeline: String?, options: Options
+  ) async throws -> ResolveResult {
+    if specifier == "virtual:routes" {
+      return .virtual(options.projectRoot + "/virtual-routes.js")
+    }
+
+    return .unresolved
+  }
+
+  func load(_ asset: Asset, options: Options) async throws {
+    let files = try options.fileSystem.glob(options.projectRoot + "/routes/*.js")
+    let routes = files.map { file in
+      let name = URL(filePath: file).deletingPathExtension().lastPathComponent
+      return "\"\(name)\": () => import(\"./routes/\(name).js\"),"
+    }
+
+    asset.setContent("export default {\(routes.joined(separator: "\n"))};")
+  }
+}
+```
+
+</code-tabs>
+
+A virtual module is only loaded once, even if it is imported in many places. The files that are read while loading it only affect that module. In the above example, creating a new file in the `routes` directory updates the `virtual:routes` module without processing the modules that import it again. See [Invalidation](authoring-plugins.md#invalidation) for details.
+
+For simple modules that don't depend on any files, you can also return the <api-name js="code" rust="with_code(code)" go="WithCode(code)" swift="code"></api-name> directly from the <api-name js="resolve" rust="resolve" go="Resolve" swift="resolve"></api-name> method instead of implementing <api-name js="load" rust="load" go="Load" swift="load"></api-name>.
+
+<code-tabs>
 
 ```javascript/8
 import {Resolver} from '@parcel/plugin';
 import path from 'path';
 
 export default new Resolver({
-  async resolve({specifier}) {
+  resolve({specifier, options}) {
     if (specifier === 'special-module') {
       return {
-        filePath: path.join(__dirname, 'special-module.js'),
-        code: 'export default "This is a special module!";'
+        filePath: path.join(options.projectRoot, 'special-module.js'),
+        code: 'export default "This is a special module!";',
       };
     }
 
     return null;
-  }
+  },
 });
 ```
+
+```rust/12
+impl Plugin for MyResolver {
+  fn resolve(
+    &self,
+    _dependency: &Dependency,
+    specifier: &str,
+    _pipeline: Option<&str>,
+    options: &Options,
+  ) -> Result<ResolveResult, Diagnostic> {
+    if specifier == "special-module" {
+      let path = options.project_root().join("special-module.js");
+      return Ok(
+        ResolveResult::file(path)
+          .with_code("export default \"This is a special module!\";"),
+      );
+    }
+
+    Ok(ResolveResult::None)
+  }
+}
+```
+
+```go/4
+func (r *MyResolver) Resolve(_ *parcel.Dependency, specifier, _ string, options *parcel.Options) (parcel.ResolveResult, error) {
+	if specifier == "special-module" {
+		path := filepath.Join(options.ProjectRoot(), "special-module.js")
+		return parcel.Resolved(path, "").
+			WithCode(`export default "This is a special module!";`), nil
+	}
+
+	return parcel.ResolveResult{}, nil
+}
+```
+
+```swift/7
+struct MyResolver: Resolver {
+  func resolve(
+    _ dependency: Dependency, specifier: String, pipeline: String?, options: Options
+  ) async throws -> ResolveResult {
+    if specifier == "special-module" {
+      return .file(
+        options.projectRoot + "/special-module.js",
+        code: .string("export default \"This is a special module!\";"))
+    }
+
+    return .unresolved
+  }
+}
+```
+
+</code-tabs>
+
+## Generating modules from the bundle graph
+
+Some modules can only be generated once Parcel knows how the whole app is bundled, such as a list of the final URLs of each page. To do this, return <api-name js="generate: true" rust="ResolveResult::Generated" go="parcel.Generated()" swift=".generated"></api-name>, and implement the <api-name js="generate" rust="generate" go="Generate" swift="generate(_:in:options:)"></api-name> method. It is called after all bundles are created, and receives the bundle graph.
+
+This example implements a `virtual:manifest` module, which exports the URL of the bundle for each file in the `pages` directory.
+
+<code-tabs>
+
+```javascript/6,11-22
+import {Resolver, bundleUrl, code} from '@parcel/plugin';
+import path from 'path';
+
+export default new Resolver({
+  resolve({specifier}) {
+    if (specifier === 'virtual:manifest') {
+      return {generate: true};
+    }
+
+    return null;
+  },
+  generate({bundleGraph}) {
+    let pages = [];
+    for (let bundle of bundleGraph.getBundles()) {
+      let entry = bundle.getMainEntry()?.filePath;
+      if (entry && path.basename(path.dirname(entry)) === 'pages') {
+        let name = JSON.stringify(path.basename(entry, '.js'));
+        pages.push(code`${name}: ${bundleUrl(bundle)},\n`);
+      }
+    }
+
+    return {code: code`exports.pages = {${pages}};`};
+  },
+});
+```
+
+```rust
+impl Plugin for MyResolver {
+  fn resolve(
+    &self,
+    _dependency: &Dependency,
+    specifier: &str,
+    _pipeline: Option<&str>,
+    _options: &Options,
+  ) -> Result<ResolveResult, Diagnostic> {
+    if specifier == "virtual:manifest" {
+      return Ok(ResolveResult::Generated);
+    }
+
+    Ok(ResolveResult::None)
+  }
+
+  fn generate(
+    &self,
+    _dependency: &GenerateDependency,
+    bundle_graph: &BundleGraph,
+    _options: &Options,
+  ) -> Result<Option<GeneratedModule>, Diagnostic> {
+    let mut code = GeneratedCode::new();
+    code.push_str("exports.pages = {");
+    for (index, bundle) in bundle_graph.bundles().enumerate() {
+      let Some(entry) = bundle.main_entry_asset().and_then(|a| bundle_graph.asset(a)) else {
+        continue;
+      };
+      let path = entry.file_path();
+      if path.parent().is_some_and(|dir| dir.ends_with("pages")) {
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        code
+          .push_str(&format!("{name:?}: "))
+          .bundle_url(index)
+          .push_str(",\n");
+      }
+    }
+    code.push_str("};");
+
+    Ok(Some(code.into()))
+  }
+}
+```
+
+```go
+func (r *MyResolver) Resolve(_ *parcel.Dependency, specifier, _ string, _ *parcel.Options) (parcel.ResolveResult, error) {
+	if specifier == "virtual:manifest" {
+		return parcel.Generated(), nil
+	}
+
+	return parcel.ResolveResult{}, nil
+}
+
+func (r *MyResolver) Generate(bundleGraph *parcel.BundleGraph, _ *parcel.GenerateDependency, _ *parcel.Options) (*parcel.GeneratedModule, error) {
+	var code parcel.GeneratedCode
+	code.WriteString("exports.pages = {")
+	for index, bundle := range bundleGraph.Bundles() {
+		entry, ok := bundle.MainEntryAsset()
+		if !ok {
+			continue
+		}
+		asset, ok := bundleGraph.Asset(entry)
+		if !ok || filepath.Base(filepath.Dir(asset.FilePath())) != "pages" {
+			continue
+		}
+		name := strings.TrimSuffix(filepath.Base(asset.FilePath()), ".js")
+		fmt.Fprintf(&code, "%q: ", name)
+		code.WriteBundleURL(parcel.BundleIndex(index))
+		code.WriteString(",\n")
+	}
+	code.WriteString("};")
+
+	return &parcel.GeneratedModule{Code: &code}, nil
+}
+```
+
+```swift
+struct MyResolver: Resolver {
+  func resolve(
+    _ dependency: Dependency, specifier: String, pipeline: String?, options: Options
+  ) async throws -> ResolveResult {
+    specifier == "virtual:manifest" ? .generated : .unresolved
+  }
+
+  func generate(_ dependency: GenerateDependency, in bundleGraph: BundleGraph, options: Options)
+    async throws -> GeneratedModule?
+  {
+    var code: GeneratedCode = "exports.pages = {"
+    for (index, bundle) in bundleGraph.bundles.enumerated() {
+      guard let entry = bundle.mainEntryAsset,
+        let path = bundleGraph.asset(at: entry)?.filePath
+      else { continue }
+      let url = URL(filePath: path)
+      if url.deletingLastPathComponent().lastPathComponent == "pages" {
+        let name = url.deletingPathExtension().lastPathComponent
+        code += "\"\(name)\": \(bundleURL: index),\n"
+      }
+    }
+    code += "};"
+
+    return GeneratedModule(code)
+  }
+}
+```
+
+</code-tabs>
+
+The code is created using the same functions that [Linker](linker.md#generated-code) plugins use, which allow it to refer to assets and bundles whose final names aren't known yet. Unlike virtual modules, it is written in CommonJS, is not processed by transformers, and can only load modules that are already part of the build. To find the assets that your module should refer to, mark them with [tags](transformer.md#tags).
+
+Prefer [virtual modules](#virtual-modules) unless you need information from the bundle graph. For the files needed to load a single module, you may not need a plugin at all. See [Loading client code from a server](../languages/javascript.md#loading-client-code-from-a-server).
+
+<p-note>
+
+**Note**: Generating modules from the bundle graph is not supported for [library targets](../features/targets.md#library-targets).
+
+</p-note>
 
 ## Dependency metadata
 
@@ -303,17 +630,16 @@ struct MyResolver: Resolver {
 
 ## Cache invalidation
 
-The results of Resolver plugins are cached by Parcel automatically. Parcel tracks the files a resolver reads during resolution, and rebuilds when they are changed or created. JavaScript plugins can read files with the `fs` module. Native plugins must read files through the `Options` object instead (see [File system](native-plugins.md#file-system)). See [Invalidation](authoring-plugins.md#invalidation) for details.
+The results of Resolver plugins are cached by Parcel automatically. Parcel tracks the files a resolver reads during resolution, and rebuilds when they are changed or created. JavaScript plugins should read files with the `fs` object passed to each method, which has the same API as the Node `fs` module. Native plugins must read files through the `Options` object instead (see [File system](native-plugins.md#file-system)). See [Invalidation](authoring-plugins.md#invalidation) for details.
 
 <code-tabs>
 
-```javascript/8,12
+```javascript/6,10
 import {Resolver} from '@parcel/plugin';
-import fs from 'fs';
 import path from 'path';
 
 export default new Resolver({
-  async resolve({specifier, options}) {
+  async resolve({specifier, options, fs}) {
     let aliasFile = path.join(options.projectRoot, 'alias.json');
     if (!fs.existsSync(aliasFile)) {
       return null;
@@ -400,7 +726,7 @@ struct MyResolver: Resolver {
 
 A Resolver plugin may encounter errors during resolution. When this happens, it can fail with an error: by throwing one in JavaScript or Swift, or returning one in Rust or Go. If a Resolver fails, the resolution process is immediately halted, and the error is shown to the user. See [Diagnostics](logging.md#diagnostics) for more detail.
 
-<!-- TODO(v3): v2 resolvers could return `diagnostics` (resolution continues and they are shown only if no resolver succeeds) and `invalidateOnFileChange`/`invalidateOnFileCreate`. crates/plugin-js/src/plugin.rs ignores these ("TODO: Support diagnostics and invalidation result fields"). fs reads are tracked automatically instead (full rebuild). -->
+<!-- TODO(v3): v2 resolvers could return `diagnostics` (resolution continues and they are shown only if no resolver succeeds) and `invalidateOnFileChange`/`invalidateOnFileCreate`. crates/plugin-js/src/plugin.rs ignores these ("TODO: Support diagnostics and invalidation result fields"). fs reads are tracked automatically instead. -->
 
 ## Side effects
 

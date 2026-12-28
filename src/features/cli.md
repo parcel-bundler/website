@@ -32,13 +32,38 @@ parcel watch src/index.html
 
 ## `parcel run <entries>`
 
-The `run` command builds a Node.js entry in development mode, runs it with `node`, and automatically rebuilds it as you make changes. It supports [hot reloading](development.md#hot-reloading) inside the running process: updates are applied in place when they are accepted via the `module.hot` API, and the process is restarted otherwise. With `--no-hmr`, the process is restarted whenever the code it runs changes. Code that is also loaded in the browser, such as client components rendered by the server, is hot reloaded in the browser as well.
+The `run` command builds a server entry in development mode, runs it, and automatically rebuilds it as you make changes. It supports [hot reloading](development.md#hot-reloading) inside the running process: updates are applied in place when they are accepted via the `module.hot` API, and the process is restarted otherwise. With `--no-hmr`, the process is restarted whenever the code it runs changes. Code that is also loaded in the browser, such as client components rendered by the server, is hot reloaded in the browser as well.
 
-The entry must be built for a Node.js environment, e.g. by specifying `engines.node` in your package.json. See [Targets](targets.md) for details.
+The entry must be built for a server environment, e.g. by specifying `engines.node` in your package.json. See [Targets](targets.md) for details.
 
 ```bash
 parcel run src/server.js
 ```
+
+By default, the server runs in Node.js. Other runtimes are also supported, using the [`context`](targets.md#context) option of your target. The runtime must be installed separately.
+
+- `bun` – Runs the server with [Bun](https://bun.sh).
+- `deno` – Runs the server with [Deno](https://deno.com), with all permissions enabled.
+- `workerd` – Runs a [Cloudflare Worker](https://developers.cloudflare.com/workers/) locally using [wrangler](https://developers.cloudflare.com/workers/wrangler/), with the settings in your wrangler config file. You'll need to install `wrangler` in your project. Set the `PORT` environment variable to choose the port it listens on.
+
+<code-sample>
+<code-file name="package.json">
+
+```json
+{
+  "targets": {
+    "server": {
+      "context": "workerd"
+    }
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
+```
+
+</code-file>
+</code-sample>
 
 The process inherits the environment variables from your shell, and `NODE_ENV` is set to the same value used for the build (`development` unless you set it yourself). Variables loaded from `.env` files are inlined into the build, but are not passed to the process.
 

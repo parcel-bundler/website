@@ -43,7 +43,7 @@
 <div class="type">
 <h4 class="title">
   <span id="ReporterContext">ReporterContext</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L865"><i>packages-v3/plugin/src/types.ts:865</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1340"><i>packages-v3/plugin/src/types.ts:1340</i></a>
 </h4>
 <p>Passed to every reporter method alongside the event&#39;s own fields.</p>
 
@@ -58,7 +58,7 @@
 <div class="type">
 <h4 class="title">
   <span id="BuildStartEvent">BuildStartEvent</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L874"><i>packages-v3/plugin/src/types.ts:874</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1349"><i>packages-v3/plugin/src/types.ts:1349</i></a>
 </h4>
 <p>The build just started.</p>
 
@@ -70,7 +70,7 @@
 <div class="type">
 <h4 class="title">
   <span id="BuildSuccessEvent">BuildSuccessEvent</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L880"><i>packages-v3/plugin/src/types.ts:880</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1355"><i>packages-v3/plugin/src/types.ts:1355</i></a>
 </h4>
 <p>The build was successful.</p>
 
@@ -91,7 +91,7 @@
 <div class="type">
 <h4 class="title">
   <span id="BuildFailureEvent">BuildFailureEvent</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L892"><i>packages-v3/plugin/src/types.ts:892</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1367"><i>packages-v3/plugin/src/types.ts:1367</i></a>
 </h4>
 <p>The build failed.</p>
 
@@ -105,7 +105,7 @@
 <div class="type">
 <h4 class="title">
   <span id="LogEvent">LogEvent</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L900"><i>packages-v3/plugin/src/types.ts:900</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1375"><i>packages-v3/plugin/src/types.ts:1375</i></a>
 </h4>
 <p>A message was logged, either as text or as diagnostics.</p>
 
@@ -128,10 +128,10 @@
 <div class="type">
 <h4 class="title">
   <span id="Reporter">Reporter</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L919"><i>packages-v3/plugin/src/types.ts:919</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1394"><i>packages-v3/plugin/src/types.ts:1394</i></a>
 </h4>
 <p>A reporter must implement at least one of these methods.</p>
-<p><code>config</code> is the configuration given for the plugin in .parcelrc, if any.</p>
+<p><<a href="../src/plugin-system/api.md#code">code</a>>config</<a href="../src/plugin-system/api.md#code">code</a>> is the configuration given for the plugin in .parcelrc, if any.</p>
 
 <pre class="interface"><code>type <a href="../src/plugin-system/reporter.md#Reporter">Reporter</a>&lt;ConfigType&gt; = {</code></pre>
 <pre class="interface"><code>  buildStart?: (event: <a href="../src/plugin-system/reporter.md#BuildStartEvent">BuildStartEvent</a>&lt;ConfigType&gt;) =&gt; <a href="../src/plugin-system/api.md#Async">Async</a>&lt;void&gt;;</code></pre>

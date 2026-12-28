@@ -54,6 +54,29 @@ Other configs are resolved like dependencies, relative to the config file that e
 
 Extended configs may also extend other configs, which forms a config chain.
 
+### Presets
+
+Some configs, called **presets**, accept options. For example, a framework may allow you to customize where it looks for routes. To pass options to a preset, use an object with `preset` and `config` properties in place of the config name.
+
+<code-sample>
+<code-file name=".parcelrc">
+
+```json
+{
+  "extends": {
+    "preset": "my-framework/parcelrc.json",
+    "config": {
+      "routes": "app/routes"
+    }
+  }
+}
+```
+
+</code-file>
+</code-sample>
+
+The available options are defined by the preset. An object can also be used within an array to extend multiple configs. See [Presets](../plugin-system/configuration.md#presets) in the plugin docs for how to create your own.
+
 ### Glob maps
 
 Many fields in `.parcelrc` like `transformers` or `optimizers` use objects as maps of globs to plugin names. This lets you configure Parcel’s behavior by file extension, file path, or even a specific file name. Globs are matched against the file name, and against the file path relative to the project root.
@@ -216,6 +239,25 @@ The available options are documented for each plugin. For example, see [JavaScri
 
 Parcel supports many different kinds of plugins which perform a specific task as part of your build. Plugins are referenced in your `.parcelrc` using their NPM package names. Plugins may be written in JavaScript, or as native plugins written in languages like Rust, Go, or Swift. Both kinds of plugins are installed and referenced in the same way. See [Authoring plugins](../plugin-system/authoring-plugins.md) for details.
 
+### Entry resolvers
+
+[Entry resolver](../plugin-system/entry-resolver.md) plugins determine the entry points of a build, given the files and directories passed to the Parcel CLI. For example, a framework may include an entry resolver that finds the server and client code for your app. Entry resolvers are configured using an array of plugin names in `.parcelrc`. Parcel proceeds through the list of plugins until one of them returns a result.
+
+The `"..."` syntax can be used to extend the default entry resolver, which finds entries as described in [Targets](targets.md#entries).
+
+<code-sample>
+<code-file name=".parcelrc">
+
+```json
+{
+  "extends": "@parcel/config-default",
+  "entryResolvers": ["@company/parcel-entry-resolver", "..."]
+}
+```
+
+</code-file>
+</code-sample>
+
 ### Transformers
 
 <a href="../plugin-browser/index.html?type=%22transformer%22&page=0&filter=%22%22&includeOfficial=false" class="npm text-sm text-gray-800 bg-red-50 hover:bg-red-100 transition group rounded-sm px-2 py-1"><img src="../assets/npm.svg" class="h-3 inline pr-2 cursor-pointer">Find Transformer plugins</a>
@@ -324,6 +366,25 @@ The `"..."` syntax can be used to extend the default namers. This allows you to 
 </code-sample>
 
 If `"..."` is omitted, your namer must be able to handle naming all bundles or the build will fail.
+
+### Linkers
+
+[Linker](../plugin-system/linker.md) plugins determine what a module sees for its imports once the whole app is bundled. For example, a linker can replace a server function imported by the browser with a function that calls the server. They are configured using an array of plugin names in `.parcelrc`. For each dependency, Parcel proceeds through the list of linkers until one of them returns a result.
+
+The `"..."` syntax can be used to extend the default linkers, which implement support for [React Server Components](../recipes/rsc.md).
+
+<code-sample>
+<code-file name=".parcelrc">
+
+```json
+{
+  "extends": "@parcel/config-default",
+  "linkers": ["@company/parcel-linker", "..."]
+}
+```
+
+</code-file>
+</code-sample>
 
 ### Optimizers
 

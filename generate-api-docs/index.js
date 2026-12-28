@@ -64,6 +64,8 @@ const SECTION_TO_URL = {
   namer: {link: '../src/plugin-system/namer.md'},
   optimizer: {link: '../src/plugin-system/optimizer.md'},
   reporter: {link: '../src/plugin-system/reporter.md'},
+  linker: {link: '../src/plugin-system/linker.md'},
+  'entry-resolver': {link: '../src/plugin-system/entry-resolver.md'},
 };
 
 const GENERATED_MARKER =
