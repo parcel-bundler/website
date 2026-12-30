@@ -268,7 +268,7 @@ Finally, a framework can package all of its plugins into a [preset](../../plugin
 
 ## Less code to maintain
 
-To find out what frameworks need, we built prototypes of four of them on top of Parcel: React Router, SvelteKit, TanStack Start, and a framework for Solid modeled on SolidStart. The first three run on the framework's own runtime, replacing only the bundler integration. All of them support server rendering, file-based or configured routes, data loading or server functions, hot reloading on the server and client, and deploying to both Node.js and Cloudflare Workers.
+To find out what frameworks need, we built [prototypes](https://github.com/devongovett/parcel-frameworks) of four of them on top of Parcel: React Router, SvelteKit, TanStack Start, and a framework for Solid modeled on SolidStart. The first three run on the framework's own runtime, replacing only the bundler integration. All of them support server rendering, file-based or configured routes, data loading or server functions, hot reloading on the server and client, and deploying to both Node.js and Cloudflare Workers.
 
 Each prototype is between about 700 and 1,600 lines of code. For the features they have in common, that's **roughly a quarter of the code** in the official Vite plugins for the same frameworks. <button popovertarget="methodology">ℹ️</button>
 
