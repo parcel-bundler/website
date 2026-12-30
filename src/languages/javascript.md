@@ -115,6 +115,57 @@ import bytes from './image.png' with {type: 'bytes'};
 import url from './data.json' with {type: 'url'};
 ```
 
+The `assets` type is used to load client code from a server. [See below](#loading-client-code-from-a-server) for details.
+
+#### Environments
+
+By default, an imported module is built for the same [environment](../features/targets.md#environments) as the code that imports it. Use the `env` attribute to build it for a different one. This supports the same values as the [`context`](../features/targets.md#context) option of a target. For example, a web audio worklet runs in a different environment from the page that loads it.
+
+```javascript
+import workletUrl from './worklet.js' with {type: 'url', env: 'worklet'};
+```
+
+If the imported code can run in the environment of the module that imports it, it can be imported normally. For example, a Node server may import code built for the `react-server` environment. Otherwise, such as when a server imports browser code, use the `url` or `assets` types to refer to the bundle without running it. An import without one of these types is an error, unless a [Linker](../plugin-system/linker.md) plugin handles it.
+
+The target for each environment can be customized using the [`environments`](../features/targets.md#environments-1) option in package.json.
+
+#### Loading client code from a server
+
+When rendering HTML on a server, you need to know which files to load in the browser. Import a module with the `assets` type to get the URLs of the script and all of its dependencies. This is typically used along with `env: 'browser'` so that the module is built for browsers.
+
+<code-sample>
+<code-file name="server.js">
+
+```javascript
+import {createServer} from 'http';
+import client from './client.js' with {type: 'assets', env: 'browser'};
+
+createServer((req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  res.end(`<!doctype html>
+    <html>
+      <head>
+        ${client.styles.map(s => `<link rel="stylesheet" href="${s.url}">`).join('')}
+        ${client.scripts.map(s => `<script type="module" src="${s.url}"></script>`).join('')}
+      </head>
+      <body>
+        <h1>Hello world!</h1>
+      </body>
+    </html>`);
+}).listen(3000);
+```
+
+</code-file>
+</code-sample>
+
+The imported object has the following properties. The module itself is not loaded on the server.
+
+- `scripts` – The script for the module. Each item has a `url`, and a `type` property set to `"module"` if it is an ES module.
+- `styles` – The stylesheets that the module depends on, in the order they should be applied. Each item has a `url`.
+- `preloads` – Additional files that the browser will need, including shared bundles that the script imports, and images and fonts referenced by the stylesheets. Each item has a `url`, an `as` property set to `"script"`, `"image"`, or `"font"`, and a `type` property set to `"module"` for ES modules. Use these to render `<link rel="modulepreload">` and `<link rel="preload">` elements so that the browser can load everything in parallel.
+
+Bundles that are loaded lazily using [dynamic import](#dynamic-import) are not included. The URLs are based on the public URL of the browser target. See [`environments`](../features/targets.md#environments-1) to customize it, along with the output directory. Your server is responsible for serving the files.
+
 ### Classic scripts
 
 One of the benefits of modules (both ES modules and CommonJS) is that they isolate functionality. This means that variables declared in the top-level scope cannot be accessed outside the module unless they are exported. This is generally a great characteristic, but modules in JavaScript are relatively recent and there are many legacy libraries and scripts that do not expect to be isolated.
@@ -139,7 +190,7 @@ Parcel matches browser behavior for classic scripts and modules. If you wish to 
 
 ## `import.meta`
 
-The [`import.meta`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import.meta) object includes information about the module it is referenced in. Parcel currently supports a single property, `import.meta.url`, which includes a `file://` url for the module on the file system. This URL is relative to your project root (e.g. the directory where Git is initialized) to avoid exposing any build system details.
+The [`import.meta`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import.meta) object includes information about the module it is referenced in. `import.meta.url` includes a `file://` url for the module on the file system. This URL is relative to your project root (e.g. the directory where Git is initialized) to avoid exposing any build system details.
 
 ```swift
 console.log(import.meta);
@@ -148,6 +199,16 @@ console.log(import.meta);
 console.log(import.meta.url);
 // => 'file:///src/App.js'
 ```
+
+`import.meta.main` can be used in ES module server builds to determine whether the bundle was run directly, or imported by another module.
+
+```javascript
+if (import.meta.main) {
+  startServer();
+}
+```
+
+`import.meta.env` provides access to environment variables, along with information about the build. See [Environment variables](../features/node-emulation.md#import.meta.env) for details.
 
 ## URL dependencies
 
@@ -162,6 +223,16 @@ document.body.appendChild(img);
 ```
 
 Parcel will process any files referenced by a URL dependency as it does any other dependency. For example, images will be processed by the image transformer, and you can use [query parameters](../features/dependency-resolution.md#query-parameters) to specify options to resize and convert them. If no transformers are configured for a particular file type, then the file will be copied into the dist directory unmodified. The resulting file names will also include a [content hash](../features/production.md#content-hashing) for long term cacheability in the browser.
+
+In code that runs on a server, the `URL` constructor returns a `file:` URL to the output file, so that your server can read it. To get a public URL to include in the HTML that you render, import it using the `url` [type attribute](#import-attributes) instead.
+
+```javascript
+import {readFileSync} from 'fs';
+import logo from './logo.png' with {type: 'url'};
+
+let template = readFileSync(new URL('template.txt', import.meta.url), 'utf8');
+let html = template.replace('LOGO', `<img src="${logo}">`);
+```
 
 ## Workers
 

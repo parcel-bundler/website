@@ -92,7 +92,7 @@ Each event includes its properties, along with Parcel's options. JavaScript repo
 
 </p-note>
 
-<!-- TODO(v3): JS reporters cannot write files (the plugin fs is read-only) or write directly to stdout (process.stdout.write is routed to console.log as an info-level log, so it is filtered by --log-level and formatted by the CLI reporter). v2 reporters commonly did both (e.g. bundle analyzers, build metrics). Native reporters can use println!/std::fs. -->
+<!-- TODO(v3): JS reporters cannot write directly to stdout (process.stdout.write is routed to console.log as an info-level log, so it is filtered by --log-level and formatted by the CLI reporter). -->
 
 ## Build start
 

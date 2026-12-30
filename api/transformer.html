@@ -43,7 +43,7 @@
 <div class="type">
 <h4 class="title">
   <span id="DependencyOptions">DependencyOptions</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L275"><i>packages-v3/plugin/src/types.ts:275</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L329"><i>packages-v3/plugin/src/types.ts:329</i></a>
 </h4>
 <p>Used when creating a <a href="../src/plugin-system/transformer.md#Dependency">Dependency</a>, see that.</p>
 
@@ -68,7 +68,7 @@
 <li>lazy: The dependency should be placed in a separate bundle that&#39;s loaded later.</li>
 </ul>
 <p>Default value: <code>'sync'</code></p></div><pre class="interface"><code>  readonly bundleBehavior?: <a href="../src/plugin-system/api.md#BundleBehavior">BundleBehavior</a> | 'none' | null;</code></pre>
-<div class="inline-method"><p>Controls the behavior of the bundle the resolved asset is placed into. Use in combination with <code>priority</code>
+<div class="inline-method"><p>Controls the behavior of the bundle the resolved asset is placed into. Use in combination with <<a href="../src/plugin-system/api.md#code">code</a>>priority</<a href="../src/plugin-system/api.md#code">code</a>>
 to determine when the bundle is loaded.</p>
 <ul>
 <li>inline: The resolved asset will be placed into a new inline bundle. Inline bundles are not written
@@ -80,7 +80,7 @@ to determine when the bundle is loaded.</p>
 <div class="inline-method"><p>How the resolved asset is used by the importing asset.</p>
 <p>Default value: <code>'javascript'</code></p></div><pre class="interface"><code>  readonly needsStableName?: boolean | null;</code></pre>
 <div class="inline-method"><p>When the dependency is a bundle entry (priority is &quot;parallel&quot; or &quot;lazy&quot;), this controls the naming
-of that bundle. <code>needsStableName</code> indicates that the name should be stable over time, even when the
+of that bundle. <<a href="../src/plugin-system/api.md#code">code</a>>needsStableName</<a href="../src/plugin-system/api.md#code">code</a>> indicates that the name should be stable over time, even when the
 content of the bundle changes. This is useful for entries that a user would manually enter the URL
 for, as well as for things like service workers or RSS feeds, where the URL must remain consistent
 over time.</p>
@@ -96,10 +96,13 @@ over time.</p>
     readonly end: <a href="../src/plugin-system/api.md#Location">Location</a>;
   } | null;</code></pre>
 <div class="inline-method"><p>The location within the source file where the dependency was found.
-<code>filePath</code> may be an absolute path or a URL, and defaults to the asset&#39;s.</p>
+<<a href="../src/plugin-system/api.md#code">code</a>>filePath</<a href="../src/plugin-system/api.md#code">code</a>> may be an absolute path or a URL, and defaults to the asset&#39;s.</p>
 </div><pre class="interface"><code>  readonly target?: <a href="../src/plugin-system/api.md#Target">Target</a> | null;</code></pre>
 <div class="inline-method"><p>The target to resolve the dependency in. Must be a <a href="../src/plugin-system/api.md#Target">Target</a> obtained from Parcel,
 e.g. from an asset or dependency. Defaults to the asset&#39;s target.</p>
+</div><pre class="interface"><code>  readonly env?: <a href="../src/plugin-system/api.md#EnvironmentContext">EnvironmentContext</a> | null;</code></pre>
+<div class="inline-method"><p>The environment to resolve and build the dependency in, rather than the target&#39;s, as with the
+<<a href="../src/plugin-system/api.md#code">code</a>>with {env: &#39;...&#39;}</<a href="../src/plugin-system/api.md#code">code</a>> import attribute.</p>
 </div><pre class="interface"><code>  readonly packageConditions?: Array&lt;<a href="../src/plugin-system/api.md#PackageConditionName">PackageConditionName</a>&gt; | null;</code></pre>
 <div class="inline-method"><p>A list of package.json &quot;exports&quot; and &quot;imports&quot; conditions to use when resolving the dependency.</p>
 </div><pre class="interface"><code>  readonly pipeline?: string | null;</code></pre>
@@ -109,6 +112,14 @@ e.g. from an asset or dependency. Defaults to the asset&#39;s target.</p>
 By default, this is the source file where the dependency was specified.</p>
 </div><pre class="interface"><code>  readonly range?: <a href="../src/plugin-system/api.md#SemverRange">SemverRange</a> | null;</code></pre>
 <div class="inline-method"><p>The semver version range expected for the dependency.</p>
+</div><pre class="interface"><code>  readonly <a href="../src/plugin-system/api.md#code">code</a>?: string | null;</code></pre>
+<div class="inline-method"><p>The content of an asset the transformer emits itself, which the dependency refers to rather
+than a file it resolves, e.g. the stylesheet compiled from a component. The asset&#39;s type comes
+from the specifier&#39;s extension, so its specifier must be unique among the asset&#39;s dependencies
+(e.g. <<a href="../src/plugin-system/api.md#code">code</a>>App.svelte.css</<a href="../src/plugin-system/api.md#code">code</a>>). It&#39;s part of the importing asset&#39;s file, and emitted again each time
+that asset is transformed. Not accepted by <<a href="../src/plugin-system/api.md#code">code</a>>addURLDependency</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+</div><pre class="interface"><code>  readonly map?: <a href="../src/plugin-system/api.md#SourceMapInput">SourceMapInput</a> | null;</code></pre>
+<div class="inline-method"><p>The source map of <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#code">code</a></<a href="../src/plugin-system/api.md#code">code</a>>, from it to the <a href="../src/plugin-system/api.md#code">code</a> as written.</p>
 </div><pre class="interface"><code>}</code></pre>
 
 <h5>Referenced by:</h5>
@@ -117,7 +128,7 @@ By default, this is the source file where the dependency was specified.</p>
 <div class="type">
 <h4 class="title">
   <span id="Dependency">Dependency</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L372"><i>packages-v3/plugin/src/types.ts:372</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L444"><i>packages-v3/plugin/src/types.ts:444</i></a>
 </h4>
 <p>A <a href="../src/plugin-system/transformer.md#Dependency">Dependency</a> denotes a connection between two assets (likely some effect from the importee is expected - be it a side effect or a value is being imported).</p>
 
@@ -142,7 +153,7 @@ By default, this is the source file where the dependency was specified.</p>
 <li>lazy: The dependency should be placed in a separate bundle that&#39;s loaded later.</li>
 </ul>
 </div><pre class="interface"><code>  readonly bundleBehavior: <a href="../src/plugin-system/api.md#BundleBehavior">BundleBehavior</a> | undefined;</code></pre>
-<div class="inline-method"><p>Controls the behavior of the bundle the resolved asset is placed into. Use in combination with <code>priority</code>
+<div class="inline-method"><p>Controls the behavior of the bundle the resolved asset is placed into. Use in combination with <<a href="../src/plugin-system/api.md#code">code</a>>priority</<a href="../src/plugin-system/api.md#code">code</a>>
 to determine when the bundle is loaded.</p>
 <ul>
 <li>inline: The resolved asset will be placed into a new inline bundle. Inline bundles are not written
@@ -154,7 +165,7 @@ to determine when the bundle is loaded.</p>
 <div class="inline-method"><p>How the resolved asset is used by the importing asset.</p>
 </div><pre class="interface"><code>  readonly needsStableName: boolean;</code></pre>
 <div class="inline-method"><p>When the dependency is a bundle entry (priority is &quot;parallel&quot; or &quot;lazy&quot;), this controls the naming
-of that bundle. <code>needsStableName</code> indicates that the name should be stable over time, even when the
+of that bundle. <<a href="../src/plugin-system/api.md#code">code</a>>needsStableName</<a href="../src/plugin-system/api.md#code">code</a>> indicates that the name should be stable over time, even when the
 content of the bundle changes. This is useful for entries that a user would manually enter the URL
 for, as well as for things like service workers or RSS feeds, where the URL must remain consistent
 over time.</p>
@@ -171,8 +182,8 @@ over time.</p>
 </div><pre class="interface"><code>  readonly packageConditions: Array&lt;<a href="../src/plugin-system/api.md#PackageConditionName">PackageConditionName</a>&gt;;</code></pre>
 <div class="inline-method"><p>The package.json &quot;exports&quot; and &quot;imports&quot; conditions used to resolve the dependency.</p>
 </div><pre class="interface"><code>  readonly resolveFrom: <a href="../src/plugin-system/api.md#FilePath">FilePath</a> | undefined;</code></pre>
-<div class="inline-method"><p>The path of the file the dependency is resolved from: the <code>resolveFrom</code> it was created with,
-or else the file it was found in. <code>undefined</code> when that is not a file on disk.</p>
+<div class="inline-method"><p>The path of the file the dependency is resolved from: the <<a href="../src/plugin-system/api.md#code">code</a>>resolveFrom</<a href="../src/plugin-system/api.md#code">code</a>> it was created with,
+or else the file it was found in. <<a href="../src/plugin-system/api.md#code">code</a>>undefined</<a href="../src/plugin-system/api.md#code">code</a>> when that is not a file on disk.</p>
 </div><pre class="interface"><code>  readonly range: <a href="../src/plugin-system/api.md#SemverRange">SemverRange</a> | undefined;</code></pre>
 <div class="inline-method"><p>The semver version range expected for the dependency.</p>
 </div><pre class="interface"><code>  readonly placeholder: string | undefined;</code></pre>
@@ -181,21 +192,21 @@ dependency. It is replaced with the resolved bundle URL or module id during pack
 </div><pre class="interface"><code>}</code></pre>
 
 <h5>Referenced by:</h5>
-<a href="../src/plugin-system/transformer.md#Asset">Asset</a>, <a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>, <a href="../src/plugin-system/transformer.md#DependencyOptions">DependencyOptions</a>, <a href="../src/plugin-system/api.md#DependencySpecifier">DependencySpecifier</a>, <a href="../src/plugin-system/resolver.md#Resolver">Resolver</a>
+<a href="../src/plugin-system/transformer.md#Asset">Asset</a>, <a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>, <a href="../src/plugin-system/transformer.md#DependencyOptions">DependencyOptions</a>, <a href="../src/plugin-system/api.md#DependencySpecifier">DependencySpecifier</a>, <a href="../src/plugin-system/linker.md#Linker">Linker</a>, <a href="../src/plugin-system/resolver.md#Resolver">Resolver</a>
 </div>
 <div class="type">
 <h4 class="title">
   <span id="Asset">Asset</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L460"><i>packages-v3/plugin/src/types.ts:460</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L532"><i>packages-v3/plugin/src/types.ts:532</i></a>
 </h4>
-<p>An asset represents a file or part of a file. It may represent any data type, including source code,
-binary data, etc. Assets may exist in the file system or may be virtual.</p>
-<p>Assets passed to namers, optimizers and reporters are read-only, and can only be
+<p>An asset represents a file or part of a file. It may represent any data type, including source <a href="../src/plugin-system/api.md#code">code</a>,
+binary data, etc. <a href="../src/plugin-system/api.md#Assets">Assets</a> may exist in the file system or may be virtual.</p>
+<p><a href="../src/plugin-system/api.md#Assets">Assets</a> passed to namers, optimizers and reporters are read-only, and can only be
 accessed during the plugin call they were passed to.</p>
 
 <pre class="interface"><code>interface <a href="../src/plugin-system/transformer.md#Asset">Asset</a> {</code></pre>
 <pre class="interface"><code>  readonly url: string;</code></pre>
-<div class="inline-method"><p>The URL of the asset, including its query. Files on disk use <code>file:</code> URLs.</p>
+<div class="inline-method"><p>The URL of the asset, including its query. Files on disk use <<a href="../src/plugin-system/api.md#code">code</a>>file:</<a href="../src/plugin-system/api.md#code">code</a>> URLs.</p>
 </div><pre class="interface"><code>  readonly filePath: <a href="../src/plugin-system/api.md#FilePath">FilePath</a>;</code></pre>
 <div class="inline-method"><p>The file path of the asset.</p>
 </div><pre class="interface"><code>  readonly type: string;</code></pre>
@@ -229,15 +240,22 @@ This is initially set by the resolver, but can be overridden by transformers.</p
 <div class="inline-method"><p>Returns a copy of the source map for the asset, if available.</p>
 </div><pre class="interface"><code>  getDependencies(): Array&lt;<a href="../src/plugin-system/transformer.md#Dependency">Dependency</a>&gt;;</code></pre>
 <div class="inline-method"><p>Returns a snapshot of the asset&#39;s dependencies.</p>
+</div><pre class="interface"><code>  hasTag(name: string, owner?: string): boolean;</code></pre>
+<div class="inline-method"><p>Whether the asset has the tag <<a href="../src/plugin-system/api.md#code">code</a>>name</<a href="../src/plugin-system/api.md#code">code</a>>. Tags are markers plugins put on assets for plugins to
+find them by later, e.g. a transformer marking a module for a linker to find (see
+<<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>.getAssetsWithTag</<a href="../src/plugin-system/api.md#code">code</a>>).</p>
+<p>Tags are namespaced by the package of the plugin that adds them, so plugins&#39; tags never
+collide. <<a href="../src/plugin-system/api.md#code">code</a>>owner</<a href="../src/plugin-system/api.md#code">code</a>> defaults to this plugin&#39;s own package: the <<a href="../src/plugin-system/api.md#code">code</a>>name</<a href="../src/plugin-system/api.md#code">code</a>> in the nearest
+package.json. Pass another package&#39;s name to check for its tags.</p>
 </div><pre class="interface"><code>}</code></pre>
 
 <h5>Referenced by:</h5>
-<a href="../src/plugin-system/reporter.md#BuildSuccessEvent">BuildSuccessEvent</a>, <a href="../src/plugin-system/api.md#Bundle">Bundle</a>, <a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>, <a href="../src/plugin-system/transformer.md#MutableAsset">MutableAsset</a>, <a href="../src/plugin-system/resolver.md#ResolveResult">ResolveResult</a>, <a href="../src/plugin-system/transformer.md#ResolvedFile">ResolvedFile</a>
+<a href="../src/plugin-system/reporter.md#BuildSuccessEvent">BuildSuccessEvent</a>, <a href="../src/plugin-system/api.md#Bundle">Bundle</a>, <a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>, <a href="../src/plugin-system/linker.md#DependencySymbol">DependencySymbol</a>, <a href="../src/plugin-system/linker.md#Linker">Linker</a>, <a href="../src/plugin-system/transformer.md#MutableAsset">MutableAsset</a>, <a href="../src/plugin-system/resolver.md#ResolveResult">ResolveResult</a>, <a href="../src/plugin-system/transformer.md#ResolvedFile">ResolvedFile</a>, <a href="../src/plugin-system/resolver.md#Resolver">Resolver</a>, <a href="../src/plugin-system/api.md#assetId">assetId</a>, <a href="../src/plugin-system/api.md#importSymbol">importSymbol</a>, <a href="../src/plugin-system/api.md#requireAsset">requireAsset</a>
 </div>
 <div class="type">
 <h4 class="title">
   <span id="MutableAsset">MutableAsset</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L520"><i>packages-v3/plugin/src/types.ts:520</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L603"><i>packages-v3/plugin/src/types.ts:603</i></a>
 </h4>
 <p>A mutable <a href="../src/plugin-system/transformer.md#Asset">Asset</a>, available during transformation.</p>
 
@@ -264,6 +282,10 @@ This is initially set by the resolver, but can be overridden by transformers.</p
 </div><pre class="interface"><code>  get pipeline(): string | undefined;
   set pipeline(value: string | null | undefined);</code></pre>
 <div class="inline-method"><p>The pipeline defined in .parcelrc that the asset should be processed with.</p>
+</div><pre class="interface"><code>  addTag(name: string): void;</code></pre>
+<div class="inline-method"><p>Tags the asset with <<a href="../src/plugin-system/api.md#code">code</a>>name</<a href="../src/plugin-system/api.md#code">code</a>>, in this plugin&#39;s package&#39;s namespace. See <<a href="../src/plugin-system/api.md#code">code</a>>hasTag</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+</div><pre class="interface"><code>  removeTag(name: string): void;</code></pre>
+<div class="inline-method"><p>Removes this plugin&#39;s tag <<a href="../src/plugin-system/api.md#code">code</a>>name</<a href="../src/plugin-system/api.md#code">code</a>> from the asset.</p>
 </div><pre class="interface"><code>  addDependency(options: <a href="../src/plugin-system/transformer.md#DependencyOptions">DependencyOptions</a>): string;</code></pre>
 <div class="inline-method"><p>Adds a dependency to the asset. Returns the dependency&#39;s placeholder, which can be
 embedded in the asset&#39;s content to refer to the resolved dependency.</p>
@@ -274,7 +296,7 @@ embedded in the asset&#39;s content to refer to the resolved dependency.</p>
 <div class="inline-method"><p>Adds a url dependency to the asset.
 This is a shortcut for addDependency that defaults the specifierType and importType
 to &#39;url&#39; and the priority to &#39;lazy&#39;. Returns the dependency&#39;s placeholder.</p>
-</div><pre class="interface"><code>  setCode(code: string, map?: <a href="../src/plugin-system/api.md#SourceMapInput">SourceMapInput</a> | null): void;</code></pre>
+</div><pre class="interface"><code>  setCode(<a href="../src/plugin-system/api.md#code">code</a>: string, map?: <a href="../src/plugin-system/api.md#SourceMapInput">SourceMapInput</a> | null): void;</code></pre>
 <div class="inline-method"><p>Sets the asset contents as a string, and optionally its source map. A map that isn&#39;t a JSON
 object throws a TypeError.</p>
 </div><pre class="interface"><code>  setBuffer(buffer: Uint8Array, map?: <a href="../src/plugin-system/api.md#SourceMapInput">SourceMapInput</a> | null): void;</code></pre>
@@ -288,7 +310,7 @@ object throws a TypeError.</p>
 <div class="type">
 <h4 class="title">
   <span id="ResolveOptions">ResolveOptions</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L691"><i>packages-v3/plugin/src/types.ts:691</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L806"><i>packages-v3/plugin/src/types.ts:806</i></a>
 </h4>
 
 <pre class="interface"><code>type <a href="../src/plugin-system/transformer.md#ResolveOptions">ResolveOptions</a> = {</code></pre>
@@ -301,8 +323,8 @@ object throws a TypeError.</p>
 <li>custom: A specifier only a resolver plugin knows how to interpret.</li>
 </ul>
 <p>Default value: <code>'esm'</code></p></div><pre class="interface"><code>  readonly importType?: <a href="../src/plugin-system/api.md#ImportType">ImportType</a>;</code></pre>
-<div class="inline-method"><p>How the resolved file is used, as for a dependency. A file resolved as <code>javascript</code> must have a
-transformer that turns it into JavaScript, or resolving it fails. Use <code>url</code> to resolve any file,
+<div class="inline-method"><p>How the resolved file is used, as for a dependency. A file resolved as <<a href="../src/plugin-system/api.md#code">code</a>>javascript</<a href="../src/plugin-system/api.md#code">code</a>> must have a
+transformer that turns it into JavaScript, or resolving it fails. Use <<a href="../src/plugin-system/api.md#code">code</a>>url</<a href="../src/plugin-system/api.md#code">code</a>> to resolve any file,
 e.g. to read it yourself.</p>
 <p>Default value: <code>'javascript'</code></p></div><pre class="interface"><code>  readonly packageConditions?: Array&lt;<a href="../src/plugin-system/api.md#PackageConditionName">PackageConditionName</a>&gt;;</code></pre>
 <div class="inline-method"><p>A list of conditions to use when resolving package.json &quot;exports&quot; and &quot;imports&quot;.</p>
@@ -314,9 +336,9 @@ e.g. to read it yourself.</p>
 <div class="type">
 <h4 class="title">
   <span id="ResolvedFile">ResolvedFile</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L718"><i>packages-v3/plugin/src/types.ts:718</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L833"><i>packages-v3/plugin/src/types.ts:833</i></a>
 </h4>
-<p>What a <code><a href="../src/plugin-system/transformer.md#ResolveFn">ResolveFn</a></code> resolved a specifier to: a file, or an external or excluded dependency.</p>
+<p>What a <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/transformer.md#ResolveFn">ResolveFn</a></<a href="../src/plugin-system/api.md#code">code</a>> resolved a specifier to: a file, or an external or excluded dependency.</p>
 
 <h5>Property Descriptions</h5>
 <ul><li><b><code>filePath</code></b>: <p>The absolute path of the resolved file.</p>
@@ -325,7 +347,9 @@ e.g. to read it yourself.</p>
 </li>
 <li><b><code>query</code></b>: <p>The query the resolver gave the file, if any.</p>
 </li>
-<li><b><code>sideEffects</code></b>: <p>Corresponds to <a href="../src/plugin-system/transformer.md#Asset">Asset</a>&#39;s <code>sideEffects</code>.</p>
+<li><b><code>sideEffects</code></b>: <p>Corresponds to <a href="../src/plugin-system/transformer.md#Asset">Asset</a>&#39;s <<a href="../src/plugin-system/api.md#code">code</a>>sideEffects</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+</li>
+<li><b><code>generate</code></b>: <p>Application targets only. For libraries, return a file path or mark the import as external.</p>
 </li></ul>
 <h5>Type</h5>
 <pre><code>type <a href="../src/plugin-system/transformer.md#ResolvedFile">ResolvedFile</a> =
@@ -336,16 +360,25 @@ e.g. to read it yourself.</p>
       readonly sideEffects: boolean;
       readonly isExternal?: undefined;
       readonly isExcluded?: undefined;
+      readonly generate?: undefined;
     }
   | {
       readonly isExternal: true;
       readonly filePath?: undefined;
       readonly isExcluded?: undefined;
+      readonly generate?: undefined;
     }
   | {
       readonly isExcluded: true;
       readonly filePath?: undefined;
       readonly isExternal?: undefined;
+      readonly generate?: undefined;
+    }
+  | {
+      readonly generate: true;
+      readonly filePath?: undefined;
+      readonly isExternal?: undefined;
+      readonly isExcluded?: undefined;
     };</code></pre>
 <h5>Referenced by:</h5>
 <a href="../src/plugin-system/transformer.md#ResolveFn">ResolveFn</a>
@@ -353,11 +386,11 @@ e.g. to read it yourself.</p>
 <div class="type">
 <h4 class="title">
   <span id="ResolveFn">ResolveFn</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L749"><i>packages-v3/plugin/src/types.ts:749</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L874"><i>packages-v3/plugin/src/types.ts:874</i></a>
 </h4>
-<p>Resolves <code>specifier</code> from the file <code>from</code> with the resolvers configured in .parcelrc, exactly as
-a dependency of the asset would be. Returns <code>null</code> when no resolver resolves it. Rejects with a
-<code><a href="../src/plugin-system/api.md#Diagnostic">Diagnostic</a></code> carrying the resolvers&#39; diagnostics when one fails, which reports them unchanged
+<p>Resolves <<a href="../src/plugin-system/api.md#code">code</a>>specifier</<a href="../src/plugin-system/api.md#code">code</a>> from the file <<a href="../src/plugin-system/api.md#code">code</a>>from</<a href="../src/plugin-system/api.md#code">code</a>> with the resolvers configured in .parcelrc, exactly as
+a dependency of the asset would be. Returns <<a href="../src/plugin-system/api.md#code">code</a>>null</<a href="../src/plugin-system/api.md#code">code</a>> when no resolver resolves it. Rejects with a
+<<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#Diagnostic">Diagnostic</a></<a href="../src/plugin-system/api.md#code">code</a>> carrying the resolvers&#39; diagnostics when one fails, which reports them unchanged
 if thrown. Every file the resolvers read invalidates the asset.</p>
 
 <h5>Type</h5>
@@ -372,10 +405,10 @@ if thrown. Every file the resolvers read invalidates the asset.</p>
 <div class="type">
 <h4 class="title">
   <span id="Transformer">Transformer</span>
-  <a href="https://github.com/parcel-bundler/parcel/blob/e4fdbf7fe13bc819181073b628373195c95af936/packages-v3/plugin/src/types.ts#L761"><i>packages-v3/plugin/src/types.ts:761</i></a>
+  <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L932"><i>packages-v3/plugin/src/types.ts:932</i></a>
 </h4>
 <p>The methods for a transformer plugin.</p>
-<p><code>config</code> is the configuration given for the plugin in .parcelrc, if any.</p>
+<p><<a href="../src/plugin-system/api.md#code">code</a>>config</<a href="../src/plugin-system/api.md#code">code</a>> is the configuration given for the plugin in .parcelrc, if any.</p>
 
 <pre class="interface"><code>type <a href="../src/plugin-system/transformer.md#Transformer">Transformer</a>&lt;ConfigType&gt; = {</code></pre>
 <pre class="interface"><code>  transform(args: {
@@ -383,9 +416,13 @@ if thrown. Every file the resolvers read invalidates the asset.</p>
     config: ConfigType;
     resolve: <a href="../src/plugin-system/transformer.md#ResolveFn">ResolveFn</a>;
     options: <a href="../src/plugin-system/api.md#PluginOptions">PluginOptions</a>;
+    fs: <a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a>;
   }): <a href="../src/plugin-system/api.md#Async">Async</a>&lt;void&gt;;</code></pre>
 <div class="inline-method"><p>Transform the asset in place.</p>
-</div><pre class="interface"><code>}</code></pre>
+<b>Params:</b>
+<ul><li><b><code>args.fs</code></b>: <p>For reading other files the asset is built from. A change to one transforms the asset again.
+See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+</li></ul></div><pre class="interface"><code>}</code></pre>
 
 
 </div>

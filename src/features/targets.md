@@ -307,13 +307,16 @@ See [Building a library with Parcel](../getting-started/library.md) for an intro
   'worklet' |
   'electron-main' |
   'electron-renderer' |
-  'react-client' |
-  'react-server';
+  'bun' |
+  'deno' |
+  'workerd';
 ```
 
-The `context` property defines what type of environment to build for. This tells Parcel what environment-specific APIs are available, e.g. the DOM, Node filesystem APIs, etc. The `react-server` and `react-client` contexts are used to build apps with [React Server Components](../recipes/rsc.md).
+The `context` property defines what type of environment to build for. This tells Parcel what environment-specific APIs are available, e.g. the DOM, Node filesystem APIs, etc.
 
-By default, JavaScript entries are compiled for a Node environment if `engines.node` is specified in package.json or in the target's [`engines`](#engines), or for Electron's main process if `engines.electron` is specified. Otherwise, they are compiled for a browser environment.
+The `bun`, `deno`, and `workerd` (Cloudflare Workers) contexts are used to build servers for these runtimes. They are similar to `node`, but packages that support them are resolved using the matching [export condition](dependency-resolution.md#conditional-exports), and [`parcel run`](cli.md#parcel-run-%3Centries%3E) starts your server using the runtime. Deno and Cloudflare Workers only support ES modules, so this is the default output format.
+
+By default, JavaScript entries are compiled for a Node environment if `engines.node` is specified in package.json or in the target's [`engines`](#engines), or for Electron's main process if `engines.electron` is specified. Otherwise, they are compiled for a browser environment, or for Node when using `@parcel/config-rsc`.
 
 For library targets, the `context` is automatically inferred from the conditions in `exports`. See [Library targets](#library-targets) above for more details.
 
@@ -353,6 +356,21 @@ Defines what type of module to output.
 By default, entries with the `.mjs` extension output an ES module, and entries with the `.cjs` extension output CommonJS. JavaScript entries compiled for Node output CommonJS, or an ES module if the `"type": "module"` field is specified in package.json.
 
 For library targets, the `outputFormat` is automatically inferred from the file extension of each output file in `exports`. See [Library targets](#library-targets) above for more details.
+
+### `conditions`
+
+A list of additional [conditions](dependency-resolution.md#conditional-exports) to use when resolving the `exports` field in the package.json of your dependencies. These are used in addition to the conditions that Parcel sets automatically for the target's environment.
+
+```json
+{
+  "targets": {
+    "default": {
+      "context": "node",
+      "conditions": ["my-custom-condition"]
+    }
+  }
+}
+```
 
 ### `optimize`
 
@@ -409,6 +427,74 @@ Determines whether to bundle `node_modules` or treat them as external. The defau
 Sets the location where compiled bundles in this target will be written, relative to package.json. By default, this is `dist` if only a single target is given, or `dist/${targetName}` for multiple targets. When specified, `distDir` overrides the `--dist-dir` CLI option. See [Targets](#targets) and [Multiple targets](#multiple-targets) for more details.
 
 For library targets, the output location is determined by the file paths in `exports` instead.
+
+### `publicUrl`
+
+Specifies the URL that the output will be served from. When specified, `publicUrl` overrides the `--public-url` CLI option. This is useful when each target is deployed to a different location. See [Targets](#targets) above for more details.
+
+```json
+{
+  "targets": {
+    "modern": {
+      "publicUrl": "https://cdn.example.com/modern/"
+    }
+  }
+}
+```
+
+### `defines`
+
+Specifies global variables to replace with constant values at build time. Each key is the name of a variable, or a property such as `process.env.API_URL` or `import.meta.env.VERSION`. Each value is a string containing a JavaScript expression, so string values must include quotes. Entry resolver plugins can also set [defines](../plugin-system/entry-resolver.md#defines), e.g. to pass options to a framework.
+
+```json
+{
+  "targets": {
+    "server": {
+      "context": "node",
+      "defines": {
+        "__DEBUG__": "false",
+        "process.env.API_URL": "\"https://api.example.com\""
+      }
+    }
+  }
+}
+```
+
+```javascript
+if (__DEBUG__) {
+  console.log('Fetching from', process.env.API_URL);
+}
+```
+
+### `environments`
+
+Code in one target may depend on code that runs in another environment. For example, a server may import client code [using the `env` attribute](../languages/javascript.md#environments), a page may register a service worker, or an app built with [React Server Components](../recipes/rsc.md) includes code for both the server and client. By default, Parcel builds this code using a target based on the one that depends on it.
+
+The `environments` option customizes the target for each of these environments. The keys are the same values supported by the [`context`](#context) option. This example builds a server into the `dist` folder, and the client code that it depends on into `public/assets`.
+
+```json
+{
+  "targets": {
+    "server": {
+      "context": "node",
+      "distDir": "./dist",
+      "environments": {
+        "browser": {
+          "distDir": "./public/assets",
+          "publicUrl": "/assets/",
+          "engines": {
+            "browsers": "last 2 versions"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Each environment supports the `distDir`, `engines`, `outputFormat`, `includeNodeModules`, `conditions`, `publicUrl`, `defines`, and `optimize` options described above. Options that aren't specified are inherited from the parent target. Library targets may also use the `environments` option.
+
+If an environment does not specify a different `distDir`, bundles for the server and browser are placed into `server` and `client` folders within it, so that your server code isn't publicly accessible.
 
 ## Naming rules
 

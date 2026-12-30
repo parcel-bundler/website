@@ -7,7 +7,7 @@
 
 In addition to JavaScript, Parcel plugins can be written in Rust, Go, Swift, or any other language that can produce a shared library with a C ABI. Native plugins are compiled to a dynamic library (`.dylib` on macOS, `.so` on Linux, or `.dll` on Windows), which Parcel loads directly into its process.
 
-Native plugins can act as [transformers](transformer.md), [resolvers](resolver.md), [namers](namer.md), [optimizers](optimizer.md), and [reporters](reporter.md). A single library can implement any combination of these. The same rules described in [Authoring Plugins](authoring-plugins.md) apply: plugins should be stateless and pure.
+Native plugins can act as [entry resolvers](entry-resolver.md), [resolvers](resolver.md), [transformers](transformer.md), [namers](namer.md), [linkers](linker.md), [optimizers](optimizer.md), and [reporters](reporter.md). A single library can implement any combination of these. The same rules described in [Authoring Plugins](authoring-plugins.md) apply: plugins should be stateless and pure.
 
 ## When to use native plugins
 
@@ -48,7 +48,7 @@ serde_json = "1"
 
 <!-- TODO(v3): parcel-plugin is not published to crates.io yet (the examples in plugin-rs/examples use a path dependency). Confirm the recommended dependency spec (crates.io version, or git + branch). -->
 
-A plugin is a struct that implements the `Plugin` trait, exported with the `register_plugin!` macro. The trait has one method for each plugin type (`transform`, `resolve`, `name`, and `optimize`), and one for each type of event a reporter receives (`build_start`, `build_success`, `build_failure`, and `log`). Implement the ones your plugin supports. The default implementations return an error, except for the reporter methods, which do nothing. The `new` method is called once for each entry in the `.parcelrc` that refers to the plugin. It receives that entry's `Config`, whose `bytes()` are the entry's `config` as UTF-8 encoded JSON (or an empty slice when there is no config), along with the build's `Options`. This allows the same plugin to be used multiple times with different configuration. See [Configuration](#configuration) for how to resolve paths in the config and read other files.
+A plugin is a struct that implements the `Plugin` trait, exported with the `register_plugin!` macro. The trait has methods for each plugin type: `resolve_entry` and `generate_outputs` for entry resolvers, `resolve`, `load`, and `generate` for resolvers, `transform` for transformers, `name` for namers, `link` and `link_entry` for linkers, and `optimize` for optimizers. Reporters have one for each type of event they receive (`build_start`, `build_success`, `build_failure`, and `log`). Implement the ones your plugin supports. The `new` method is called once for each entry in the `.parcelrc` that refers to the plugin. It receives that entry's `Config`, whose `bytes()` are the entry's `config` as UTF-8 encoded JSON (or an empty slice when there is no config), along with the build's `Options`. This allows the same plugin to be used multiple times with different configuration. See [Configuration](#configuration) for how to resolve paths in the config and read other files.
 
 <code-sample>
 <code-file name="src/lib.rs">
@@ -101,7 +101,7 @@ The Go SDK lives in the [`plugin-go`](https://github.com/parcel-bundler/parcel/t
 go get github.com/parcel-bundler/parcel/plugin-go/v3@v3.0.0-alpha.2
 ```
 
-A plugin is a `main` package that registers a plugin in an `init` function. The plugin implements one or more of the `Transformer`, `Resolver`, `Namer`, and `Optimizer` interfaces, each of which has one method: `Transform`, `Resolve`, `Name`, or `Optimize`. A reporter implements an interface for each type of event it receives: `BuildStartReporter`, `BuildSuccessReporter`, `BuildFailureReporter`, or `LogReporter`. The function passed to `RegisterPlugin` is called once for each entry in the `.parcelrc` that refers to the plugin. It receives that entry's `*parcel.Config`, whose `Bytes` are the entry's `config` as UTF-8 encoded JSON (or nil when there is no config), along with the build's `*parcel.Options`. This allows the same plugin to be used multiple times with different configuration. See [Configuration](#configuration) for how to resolve paths in the config and read other files.
+A plugin is a `main` package that registers a plugin in an `init` function. The plugin implements one or more of the `Transformer`, `Resolver`, `Namer`, and `Optimizer` interfaces, each of which has one method: `Transform`, `Resolve`, `Name`, or `Optimize`. Entry resolvers implement `EntryResolver`, and optionally `OutputGenerator`. Linkers implement `Linker`, `EntryLinker`, or both. Resolvers that generate modules also implement `Loader` or `ModuleGenerator`. A reporter implements an interface for each type of event it receives: `BuildStartReporter`, `BuildSuccessReporter`, `BuildFailureReporter`, or `LogReporter`. The function passed to `RegisterPlugin` is called once for each entry in the `.parcelrc` that refers to the plugin. It receives that entry's `*parcel.Config`, whose `Bytes` are the entry's `config` as UTF-8 encoded JSON (or nil when there is no config), along with the build's `*parcel.Options`. This allows the same plugin to be used multiple times with different configuration. See [Configuration](#configuration) for how to resolve paths in the config and read other files.
 
 <code-sample>
 <code-file name="main.go">
@@ -190,7 +190,7 @@ let package = Package(
 </code-file>
 </code-sample>
 
-A plugin conforms to one or more of the `Transformer`, `Resolver`, `Namer`, `Optimizer`, and `Reporter` protocols, and is exported with the `#parcelPlugin` macro. The plugin is created once for each entry in the `.parcelrc` that refers to it, with `init(config:context:)`. Its `Config` is decoded from that entry's `config` using `JSONDecoder`, and the `InitContext` provides the build's `Options`. This allows the same plugin to be used multiple times with different configuration. Plugins without config declare `init(config: NoConfig, context: InitContext)`. See [Configuration](#configuration) for how to resolve paths in the config and read other files.
+A plugin conforms to one or more of the `EntryResolver`, `Resolver`, `Loader`, `Transformer`, `Namer`, `Linker`, `Optimizer`, and `Reporter` protocols, and is exported with the `#parcelPlugin` macro. The plugin is created once for each entry in the `.parcelrc` that refers to it, with `init(config:context:)`. Its `Config` is decoded from that entry's `config` using `JSONDecoder`, and the `InitContext` provides the build's `Options`. This allows the same plugin to be used multiple times with different configuration. Plugins without config declare `init(config: NoConfig, context: InitContext)`. See [Configuration](#configuration) for how to resolve paths in the config and read other files.
 
 <code-sample>
 <code-file name="Sources/TxtTransformer/TxtTransformer.swift">
@@ -343,9 +343,9 @@ struct BannerTransformer: Transformer {
 
 ## File system
 
-Every plugin method receives an `Options` object, which provides the project root, environment variables, [logging](logging.md#logger), and access to the file system. Plugins should read files through `Options`, rather than directly with the language's own file system APIs. This way, Parcel knows which files the plugin depends on, and re-runs it when one of them changes or a missing file is created. These methods are available while a plugin is created, and while transforming or resolving.
+Every plugin method receives an `Options` object, which provides the project root, environment variables, [logging](logging.md#logger), and access to the file system. Plugins should read files through `Options`, rather than directly with the language's own file system APIs. This way, Parcel knows which files the plugin depends on, and re-runs it when one of them changes or a missing file is created. These methods are available while a plugin is created, and in every plugin method except for reporters and [custom content](transformer.md#custom-content).
 
-<api-name rust="read_file()" go="ReadFile()" swift="fileSystem.read(_:)"></api-name> reads a file, <api-name rust="file_kind()" go="FileKind()" swift="fileSystem.kind(of:)"></api-name> returns whether a path is a file, directory, or does not exist, and <api-name rust="canonicalize()" go="Canonicalize()" swift="fileSystem.canonicalize(_:)"></api-name> resolves symlinks.
+<api-name rust="read_file()" go="ReadFile()" swift="fileSystem.read(_:)"></api-name> reads a file, <api-name rust="file_kind()" go="FileKind()" swift="fileSystem.kind(of:)"></api-name> returns whether a path is a file, directory, or does not exist, <api-name rust="glob()" go="Glob()" swift="fileSystem.glob(_:)"></api-name> finds the files matching a pattern, and <api-name rust="canonicalize()" go="Canonicalize()" swift="fileSystem.canonicalize(_:)"></api-name> resolves symlinks.
 
 <code-tabs>
 
@@ -374,7 +374,7 @@ All of the SDKs are built on a C ABI, which is defined in [`plugin.h`](https://g
 
 - `parcel_plugin_init2` (required) – called once per `.parcelrc` entry with an `InitArgs` struct, and an out parameter for the plugin's state. `InitArgs` holds a table of host functions, the plugin's config as JSON, the path of the `.parcelrc` that configured it, and the build's `Options`. The plugin must store the table in its `parcel_api` global, and check it with `parcel_api_compatible` before calling anything else.
 - `parcel_plugin_deinit` (optional) – called to free the plugin's state.
-- `parcel_plugin_transform`, `parcel_plugin_resolve`, `parcel_plugin_name`, `parcel_plugin_optimize`, and `parcel_plugin_report` – the entry points for each plugin type. Only the ones for the plugin types you use are required.
+- `parcel_plugin_resolve_entry`, `parcel_plugin_resolve`, `parcel_plugin_transform`, `parcel_plugin_name`, `parcel_plugin_link`, `parcel_plugin_optimize`, `parcel_plugin_report`, etc. – the entry points for each plugin type. Only the ones for the plugin types you use are required.
 
 Plugins don't link against any Parcel symbols. Instead, all calls into Parcel go through the table of host functions passed to `parcel_plugin_init2`, which `plugin.h` wraps in inline functions such as `parcel_asset_get_content` and `parcel_asset_set_content`.
 

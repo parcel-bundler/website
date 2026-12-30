@@ -203,7 +203,7 @@ struct MyTransformer: Transformer {
 
 <p-note>
 
-**Note**: Parcel rebuilds an asset when a file its transformer read changes. Files that JavaScript plugins read with the `fs` module (e.g. a config file loaded by the compiler it wraps) are tracked automatically. Native plugins must read files through the `Options` object instead (see [File system](native-plugins.md#file-system)). Use <api-name js="resolve()" rust="asset.resolve()" go="asset.Resolve()" swift="asset.resolve(_:from:)"></api-name> to resolve other files the same way Parcel resolves dependencies. See [Invalidation](authoring-plugins.md#invalidation) for details.
+**Note**: Parcel rebuilds an asset when a file its transformer read changes. JavaScript plugins should read files with the `fs` object passed to the `transform` method, which has the same API as the Node `fs` module. Native plugins must read files through the `Options` object instead (see [File system](native-plugins.md#file-system)). Use <api-name js="resolve()" rust="asset.resolve()" go="asset.Resolve()" swift="asset.resolve(_:from:)"></api-name> to resolve other files the same way Parcel resolves dependencies. See [Invalidation](authoring-plugins.md#invalidation) for details.
 
 </p-note>
 
@@ -463,6 +463,98 @@ export default new Transformer({
 });
 ```
 
+### Dependency environments
+
+By default, dependencies are built for the same environment as the asset that contains them. Set the environment of a dependency to build it for a different one. This works the same way as the [`env`](../languages/javascript.md#environments) import attribute in JavaScript.
+
+The import type of a dependency describes how the asset will use it. For example, a framework may need to build code that the asset never loads itself. Setting the import type to <api-name js="none" rust="ImportType::None" go="parcel.ImportTypeNone" swift=".none"></api-name> adds the file to the build without loading it.
+
+This example adds the server version of a module to the build when it is compiled for the browser, so that a [Linker](linker.md) plugin can find it.
+
+<code-tabs>
+
+```javascript/6-10
+import {Transformer} from '@parcel/plugin';
+import path from 'path';
+
+export default new Transformer({
+  async transform({asset}) {
+    if (asset.target.isBrowser()) {
+      asset.addDependency({
+        specifier: './' + path.basename(asset.filePath),
+        env: 'node',
+        importType: 'none'
+      });
+    }
+  }
+});
+```
+
+```rust/4-8
+impl Plugin for MyTransformer {
+  fn transform(&self, asset: &mut Asset, _options: &Options) -> Result<(), Diagnostic> {
+    if asset.target().environment() == Environment::Browser {
+      let name = asset.file_path().file_name().unwrap().to_string_lossy().into_owned();
+      asset.add_dependency(
+        DependencyOptions::new(format!("./{name}"))
+          .environment(Environment::Node)
+          .import_type(ImportType::None),
+      )?;
+    }
+    Ok(())
+  }
+}
+```
+
+```go/4-8
+func (t *MyTransformer) Transform(asset *parcel.Asset, _ *parcel.Options) error {
+	if asset.Target().Environment() != parcel.EnvironmentBrowser {
+		return nil
+	}
+	return asset.AddDependency(parcel.DependencyOptions{
+		Specifier:   "./" + filepath.Base(asset.FilePath()),
+		Environment: parcel.Ptr(parcel.EnvironmentNode),
+		ImportType:  parcel.ImportTypeNone,
+	})
+}
+```
+
+```swift/4
+struct MyTransformer: Transformer {
+  func transform(_ asset: Asset, options: Options) async throws {
+    if asset.target.environment == .browser {
+      let name = URL(filePath: asset.filePath).lastPathComponent
+      try asset.addDependency("./\(name)", importType: .none, environment: .node)
+    }
+  }
+}
+```
+
+</code-tabs>
+
+### Emitting other assets
+
+A single file may compile to more than one type of output. For example, a component file might contain both JavaScript and CSS. In JavaScript plugins, pass the `code` option to `addDependency` to emit another asset. The type of the asset is determined from the extension of the specifier, which must be unique among the asset's dependencies, and it is processed by the matching transformers.
+
+```javascript/9-13
+import {Transformer} from '@parcel/plugin';
+
+export default new Transformer({
+  async transform({asset}) {
+    let {js, css} = compile(asset.getCode());
+
+    asset.type = 'js';
+    asset.setCode(js.code, js.map);
+
+    asset.addDependency({
+      specifier: 'component.css',
+      code: css.code,
+      map: css.map
+    });
+  }
+});
+```
+
 ## Source maps
 
 Source maps help developers when debugging compiled and bundled code in the browser by mapping locations in the compiled code back to the original source code. Transformer plugins should add a source map to assets when transforming their content if possible. Since assets may be processed by multiple Transformers, you should also transform the existing source map included with the asset in addition to its content.
@@ -674,6 +766,72 @@ struct MyTransformer: Transformer {
 ```
 
 </code-tabs>
+
+## Tags
+
+Tags mark assets so that other plugins can find them later. For example, a framework's transformer might tag the modules that contain server functions, so that its [Linker](linker.md) plugin can find them in the bundle graph once the whole app is built. Tags don't affect how Parcel processes an asset.
+
+Use <api-name js="asset.addTag()" rust="asset.add_tag()" go="asset.AddTag()" swift="asset.addTag(_:)"></api-name> to add a tag, and <api-name js="asset.hasTag()" rust="asset.has_tag()" go="asset.HasTag()" swift="asset.hasTag(_:)"></api-name> to check for one. [Resolvers](resolver.md) may also tag the assets that they resolve to, by returning a list of <api-name js="tags" rust="with_tag(tag)" go="WithTag(tag)" swift="tags"></api-name>.
+
+<code-tabs>
+
+```javascript/5
+import {Transformer} from '@parcel/plugin';
+
+export default new Transformer({
+  async transform({asset}) {
+    if (/^['"]use server['"]/.test(asset.getCode())) {
+      asset.addTag('server-functions');
+    }
+  }
+});
+```
+
+```rust/0,5
+static SERVER_FUNCTIONS: Tag = tag!("server-functions");
+
+impl Plugin for MyTransformer {
+  fn transform(&self, asset: &mut Asset, _options: &Options) -> Result<(), Diagnostic> {
+    if asset.content()?.starts_with("\"use server\"") {
+      asset.add_tag(SERVER_FUNCTIONS);
+    }
+    Ok(())
+  }
+}
+```
+
+```go/0,8
+var serverFunctions = parcel.NewTag("server-functions")
+
+func (t *MyTransformer) Transform(asset *parcel.Asset, _ *parcel.Options) error {
+	code, err := asset.Content()
+	if err != nil {
+		return err
+	}
+	if strings.HasPrefix(code, `"use server"`) {
+		asset.AddTag(serverFunctions)
+	}
+	return nil
+}
+```
+
+```swift/1,5
+struct MyTransformer: Transformer {
+  static let serverFunctions = Tag("server-functions")
+
+  func transform(_ asset: Asset, options: Options) async throws {
+    if try asset.content().hasPrefix("\"use server\"") {
+      asset.addTag(Self.serverFunctions)
+    }
+  }
+}
+```
+
+</code-tabs>
+
+Plugins that receive the bundle graph can find all of the assets with a tag using <api-name js="bundleGraph.getAssetsWithTag()" rust="bundle_graph.assets_tagged()" go="bundleGraph.AssetsTagged()" swift="bundleGraph.assets(tagged:)"></api-name>.
+
+Tags are namespaced to the plugin that created them, so the same name in different plugins will not conflict. In JavaScript, plugins in the same package share their tags. To find a tag from another plugin, provide the owner's name, e.g. <api-name js="asset.hasTag('route', 'some-router')" rust="Tag::of(&quot;some-router&quot;, &quot;route&quot;)" go="parcel.TagOf(&quot;some-router&quot;, &quot;route&quot;)" swift="Tag(&quot;route&quot;, owner: &quot;some-router&quot;)"></api-name>. This is the name of the package for JavaScript plugins, the crate for Rust, the module path for Go, or the module for Swift.
 
 ## Custom content
 

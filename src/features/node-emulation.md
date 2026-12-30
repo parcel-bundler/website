@@ -22,6 +22,28 @@ let {NODE_ENV, API_TOKEN} = process.env;
 
 Accessing `process.env` in any non-static ways (e.g. dynamic property lookups) is not supported.
 
+In code that runs on a server, `process.env` is not replaced. Variables are read when your server runs, so you can change them without rebuilding. The exception is `process.env.NODE_ENV`, which is still replaced at build time. Use [`import.meta.env`](#import.meta.env) to replace a variable at build time in server code.
+
+### `import.meta.env`
+
+Environment variables can also be accessed using `import.meta.env` in ES modules. This works the same way as `process.env`, but it is always replaced at build time, including in code that runs on a server.
+
+```js
+console.log(import.meta.env.API_URL);
+```
+
+Several built-in values are also available:
+
+- `import.meta.env.MODE` – `"development"` or `"production"`.
+- `import.meta.env.DEV` – Whether the code is built in development mode.
+- `import.meta.env.PROD` – Whether the code is built in production mode.
+- `import.meta.env.SSR` – Whether the code is built for a server environment.
+- `import.meta.env.BASE_URL` – The public URL of the [target](targets.md), always ending with a slash. The default is `/`.
+
+Variables that aren't defined are replaced with `undefined`. When the `import.meta.env` object is used as a whole, it only includes the built-in values, to avoid exposing secrets in your environment by accident.
+
+You can define additional values with the [`defines`](targets.md#defines) option of a target.
+
 ### `NODE_ENV`
 
 The `NODE_ENV` environment variable is automatically set by Parcel depending on the mode. When running `parcel build`, `NODE_ENV` is set to `production` by default, otherwise it is set to `development`. This can be overridden by setting `NODE_ENV` yourself (e.g. in your shell).
@@ -29,6 +51,8 @@ The `NODE_ENV` environment variable is automatically set by Parcel depending on 
 ### `.env` files
 
 Parcel supports loading environment variables defined in `.env` files in your project root. This supports `NAME=value` pairs separated by newlines. Lines starting with `#` are treated as comments. See [dotenv](https://github.com/motdotla/dotenv) for more details.
+
+These files are only used at build time, so the variables they define are not available on `process.env` in server code. Use `import.meta.env`, or load the file when starting your server, e.g. with Node's [`--env-file`](https://nodejs.org/api/cli.html#--env-filefile) option.
 
 <code-sample>
 <code-file name=".env">

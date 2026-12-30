@@ -436,6 +436,9 @@ Parcel supports the following exports conditions:
 - `"worklet"` – Output will run in a worklet environment.
 - `"electron"` – Output will run in an Electron environment.
 - `"react-server"` – Output will run in a React Server Components environment.
+- `"bun"` – Output will run in Bun. The `"node"` condition also matches.
+- `"deno"` – Output will run in Deno. The `"node"` condition also matches.
+- `"workerd"` – Output will run in Cloudflare Workers. The `"worker"` and `"browser"` conditions also match, but `"node"` does not.
 - `"source"` – Package's real path is not inside `node_modules`, e.g. it is symlinked within a monorepo or via `npm link`. This allows Parcel to compile the package from source rather than use pre-compiled code, similar to the `source` field described in [Package entries](#package-entries).
 - `"development"` – Package was loaded in a development build.
 - `"production"` – Package was loaded in a production build.
@@ -446,6 +449,8 @@ Parcel supports the following exports conditions:
 The order that exports conditions are resolved follows the order they are defined in the package.json, not the order they are listed above.
 
 </p-note>
+
+You can also add custom conditions using the [`conditions`](targets.md#conditions) option of a target.
 
 ### More examples
 
