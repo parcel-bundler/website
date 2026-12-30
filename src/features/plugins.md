@@ -371,14 +371,14 @@ If `"..."` is omitted, your namer must be able to handle naming all bundles or t
 
 [Linker](../plugin-system/linker.md) plugins determine what a module sees for its imports once the whole app is bundled. For example, a linker can replace a server function imported by the browser with a function that calls the server. They are configured using an array of plugin names in `.parcelrc`. For each dependency, Parcel proceeds through the list of linkers until one of them returns a result.
 
-The `"..."` syntax can be used to extend the default linkers, which implement support for [React Server Components](../recipes/rsc.md).
+The `"..."` syntax can be used to extend the linkers of the config you are extending. The default config does not include any linkers, but `@parcel/config-rsc` includes one that implements support for [React Server Components](../recipes/rsc.md).
 
 <code-sample>
 <code-file name=".parcelrc">
 
 ```json
 {
-  "extends": "@parcel/config-default",
+  "extends": "@parcel/config-rsc",
   "linkers": ["@company/parcel-linker", "..."]
 }
 ```

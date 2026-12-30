@@ -307,18 +307,16 @@ See [Building a library with Parcel](../getting-started/library.md) for an intro
   'worklet' |
   'electron-main' |
   'electron-renderer' |
-  'react-client' |
-  'react-server' |
   'bun' |
   'deno' |
   'workerd';
 ```
 
-The `context` property defines what type of environment to build for. This tells Parcel what environment-specific APIs are available, e.g. the DOM, Node filesystem APIs, etc. The `react-server` and `react-client` contexts are used to build apps with [React Server Components](../recipes/rsc.md).
+The `context` property defines what type of environment to build for. This tells Parcel what environment-specific APIs are available, e.g. the DOM, Node filesystem APIs, etc.
 
 The `bun`, `deno`, and `workerd` (Cloudflare Workers) contexts are used to build servers for these runtimes. They are similar to `node`, but packages that support them are resolved using the matching [export condition](dependency-resolution.md#conditional-exports), and [`parcel run`](cli.md#parcel-run-%3Centries%3E) starts your server using the runtime. Deno and Cloudflare Workers only support ES modules, so this is the default output format.
 
-By default, JavaScript entries are compiled for a Node environment if `engines.node` is specified in package.json or in the target's [`engines`](#engines), or for Electron's main process if `engines.electron` is specified. Otherwise, they are compiled for a browser environment.
+By default, JavaScript entries are compiled for a Node environment if `engines.node` is specified in package.json or in the target's [`engines`](#engines), or for Electron's main process if `engines.electron` is specified. Otherwise, they are compiled for a browser environment, or for Node when using `@parcel/config-rsc`.
 
 For library targets, the `context` is automatically inferred from the conditions in `exports`. See [Library targets](#library-targets) above for more details.
 

@@ -65,7 +65,7 @@ By default, the server runs in Node.js. Other runtimes are also supported, using
 </code-file>
 </code-sample>
 
-The process inherits the environment variables from your shell, and `NODE_ENV` is set to the same value used for the build (`development` unless you set it yourself). Variables loaded from `.env` files are inlined into the build, but are not passed to the process.
+The process inherits the environment variables from your shell, and `NODE_ENV` is set to the same value used for the build (`development` unless you set it yourself). Variables loaded from [`.env` files](node-emulation.md#.env-files) are only used at build time, and are not passed to the process.
 
 The HMR server used by `run` listens on a free port by default, so that it does not conflict with your own server. Use `--hmr-port` to choose a specific port.
 

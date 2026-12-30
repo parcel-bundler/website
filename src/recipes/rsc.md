@@ -1,12 +1,6 @@
 # React Server Components
 
-React Server Components are a new type of component that renders ahead of time, on the server or at build time. Parcel supports React Server Components out of the box.
-
-<p-warning>
-
-**React Server Components support is currently in beta.** If you experience bugs, please report them [on GitHub](https://github.com/parcel-bundler/parcel/issues).
-
-</p-warning>
+React Server Components are a new type of component that renders ahead of time, on the server or at build time. Parcel includes built-in support for React Server Components, which you can enable in your Parcel config.
 
 ## Examples
 
@@ -26,35 +20,51 @@ npm install react react-dom @parcel/rsc@next
 
 </p-note>
 
+## Enable Server Components
+
+To enable support for Server Components, extend `@parcel/config-rsc` in a `.parcelrc` file in the root of your project. This is built into Parcel, so you don't need to install it.
+
+<code-sample>
+<code-file name=".parcelrc">
+
+```json
+{
+  "extends": "@parcel/config-rsc"
+}
+```
+
+</code-file>
+</code-sample>
+
+This config extends `@parcel/config-default`, so everything else works the same way. If you already have a `.parcelrc`, replace `@parcel/config-default` with `@parcel/config-rsc`.
+
+With this config, JavaScript entries are built for Node.js by default, and all server code is built as React Server Components. To run your server in Bun, Deno, or Cloudflare Workers instead, set the [`context`](../features/targets.md#context) option of your target.
+
 ## Client rendering
 
 React Server Components can be integrated into an existing client-rendered SPA. For example, instead of returning JSON from an API server for a new feature, you can render Server Components. This can help reduce client bundle sizes by sending only the components needed to render the requested data, and omitting heavy non-interactive components (e.g. Markdown renderers) from the client bundle entirely.
 
-### Setup targets
+### Setup
 
-<!-- TODO(v3): this setup doesn't work in v3. Per-target `source` is not supported (crates/core/src/entry.rs only reads the top-level `source` field and `source` inside `exports`), top-level fields named after targets (`"client": "dist/index.html"`) are not supported, and every target in package.json applies to every entry, whether passed on the CLI or listed in the top-level `source`. Per-target `context`, `engines` and `distDir` now work, but `parcel build src/index.html server/server.js` with these targets still builds both entries in both the react-client and react-server contexts (fails resolving `http` for the browser). I couldn't find a supported way to give the HTML entry and the server entry different contexts in one build. One thing that does build: no targets, `"engines": {"node": ...}` so server.js is a Node entry, and server.js importing a module that renders RSC with `import {handler} from './rsc' with {env: 'react-server'}`. I only checked that it builds, not that it runs in a browser. -->
+Pass both your app's existing `index.html` and the source code for your server as entries. This example uses the `source` field in `package.json`. The server is built for Node.js, and your existing client code is built for browsers as usual.
 
-First, create two [targets](../features/targets.md) in your `package.json`. The `client` target will point at your app's existing `index.html`. The `server` target will point at your server.
+Express is excluded from the bundle using the [includeNodeModules](../features/targets.md#includenodemodules) option, so it is loaded from `node_modules` at runtime.
 
 <code-sample>
 <code-file name="package.json">
 
 ```json
 {
-  "client": "dist/index.html",
-  "server": "dist/server.js",
+  "source": ["src/index.html", "server/server.js"],
   "targets": {
-    "client": {
-      "source": "src/index.html",
-      "context": "react-client"
-    },
-    "server": {
-      "source": "server/server.js",
-      "context": "react-server"
+    "default": {
+      "includeNodeModules": {
+        "express": false
+      }
     }
   },
   "scripts": {
-    "start": "parcel",
+    "start": "parcel run",
     "build": "parcel build"
   }
 }
@@ -63,7 +73,7 @@ First, create two [targets](../features/targets.md) in your `package.json`. The 
 </code-file>
 </code-sample>
 
-Parcel will build both the client and server together.
+Parcel builds the client and server together. The [`parcel run`](../features/cli.md#parcel-run-%3Centries%3E) command also runs your server in development, and hot reloads both the client and server when you make changes.
 
 ### Create a server
 
@@ -76,12 +86,14 @@ When the `/comments` route is requested, we'll render a Server Component to an R
 
 ```jsx
 import express from 'express';
-import cors from 'cors';
 import {renderRSC} from '@parcel/rsc/node';
 import {Comments} from './Comments';
 
 const app = express();
-app.use(cors());
+
+// Serve index.html, and the client JavaScript and CSS.
+app.use(express.static('dist/src'));
+app.use('/client', express.static('dist/client'));
 
 app.get('/comments', (req, res) => {
   // Render the server component to an RSC payload.
@@ -97,6 +109,8 @@ app.listen(3000);
 </code-sample>
 
 The `@parcel/rsc` library used above is a small wrapper around lower-level React APIs.
+
+Parcel outputs `index.html` to `dist/src`, the server to `dist/server`, and client code to `dist/client`.
 
 ### Server entries
 
@@ -154,13 +168,15 @@ let request = null;
 
 function Comments() {
   // Simple cache to make sure we only fetch once.
-  request ??= fetchRSC('http://localhost:3000/comments');
+  request ??= fetchRSC('/comments');
   return request;
 }
 ```
 
 </code-file>
 </code-sample>
+
+Start the development server with `npm start`, and open [http://localhost:3000](http://localhost:3000) to see the comments. To run the production build, build it with `npm run build`, and run `node dist/server/server.js`.
 
 ### Client components
 
@@ -394,7 +410,7 @@ Replace `npm` with `yarn` or `pnpm` to use your preferred package manager. See b
 
 You can use any Node.js libraries or frameworks to create your server. In this example we'll use [Express](https://expressjs.com). This is similar to the [example above](#create-a-server) but uses `renderRequest` from `@parcel/rsc` instead of `renderRSC`. This renders HTML instead of an RSC Payload. The [server entry](#server-entries) renders the root `<html>` element for the page.
 
-Create a [target](../features/targets.md) with the `"react-server"` context in your `package.json`, and pass your server as the entry when running Parcel. The `parcel run` command builds your server and runs it with Node. Express is excluded from the bundle using the [includeNodeModules](../features/targets.md#includenodemodules) option, so it is loaded from `node_modules` at runtime.
+[Enable Server Components](#enable-server-components) in your `.parcelrc`, and pass your server as the entry when running Parcel. The `parcel run` command builds your server and runs it with Node. As above, Express is excluded from the bundle using the [includeNodeModules](../features/targets.md#includenodemodules) option, so it is loaded from `node_modules` at runtime.
 
 <code-sample>
 <code-file name="package.json">
@@ -402,8 +418,7 @@ Create a [target](../features/targets.md) with the `"react-server"` context in y
 ```json
 {
   "targets": {
-    "server": {
-      "context": "react-server",
+    "default": {
       "includeNodeModules": {
         "express": false
       }
@@ -413,6 +428,15 @@ Create a [target](../features/targets.md) with the `"react-server"` context in y
     "start": "parcel run src/server.js",
     "build": "parcel build src/server.js"
   }
+}
+```
+
+</code-file>
+<code-file name=".parcelrc">
+
+```json
+{
+  "extends": "@parcel/config-rsc"
 }
 ```
 
@@ -461,9 +485,9 @@ export function Page() {
 
 Start the development server with `npm start`, and open [http://localhost:3000](http://localhost:3000) to see the rendered page.
 
-Parcel builds the server into `dist/server`, and client code into `dist/client`. When you make a change, Parcel rebuilds your app and applies the update to the running server using [hot module replacement](../features/development.md#hot-reloading). If the server can't apply the update, Parcel restarts it. In development, Parcel also serves source maps for your server code, so server stack traces that React shows in the browser point at your original source code.
+Parcel builds the server to `dist/server.js`, and client code into `dist/client`. When you make a change, Parcel rebuilds your app and applies the update to the running server using [hot module replacement](../features/development.md#hot-reloading). If the server can't apply the update, Parcel restarts it. In development, Parcel also serves source maps for your server code, so server stack traces that React shows in the browser point at your original source code.
 
-To run the production build, build it with `npm run build`, and run `node dist/server/server.js`.
+To run the production build, build it with `npm run build`, and run `node dist/server.js`.
 
 ### Client entry
 

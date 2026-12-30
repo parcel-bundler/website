@@ -224,6 +224,16 @@ document.body.appendChild(img);
 
 Parcel will process any files referenced by a URL dependency as it does any other dependency. For example, images will be processed by the image transformer, and you can use [query parameters](../features/dependency-resolution.md#query-parameters) to specify options to resize and convert them. If no transformers are configured for a particular file type, then the file will be copied into the dist directory unmodified. The resulting file names will also include a [content hash](../features/production.md#content-hashing) for long term cacheability in the browser.
 
+In code that runs on a server, the `URL` constructor returns a `file:` URL to the output file, so that your server can read it. To get a public URL to include in the HTML that you render, import it using the `url` [type attribute](#import-attributes) instead.
+
+```javascript
+import {readFileSync} from 'fs';
+import logo from './logo.png' with {type: 'url'};
+
+let template = readFileSync(new URL('template.txt', import.meta.url), 'utf8');
+let html = template.replace('LOGO', `<img src="${logo}">`);
+```
+
 ## Workers
 
 Parcel has built in support for web workers, service workers, and worklets, which allow moving work to a different thread.

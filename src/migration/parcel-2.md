@@ -346,6 +346,35 @@ import workletUrl from './worklet.js' with {type: 'url', env: 'worklet'};
 </code-file>
 </code-migration>
 
+### URLs on servers
+
+In code that runs on a server, imports using the `url:` scheme now return a public URL, based on the [`publicUrl`](../features/targets.md#publicurl) of your target. In Parcel 2, these returned a `file:` URL in Node.js. To reference a file that your server reads from disk, use the `URL` constructor instead. See [URL dependencies](../languages/javascript.md#url-dependencies) for details.
+
+<code-migration>
+<code-file name="server.js">
+
+```js/2
+import {readFileSync} from 'fs';
+
+import template from 'url:./template.txt';
+
+readFileSync(new URL(template));
+```
+
+</code-file>
+<code-file name="server.js">
+
+```js/2
+import {readFileSync} from 'fs';
+
+let template = new URL('./template.txt', import.meta.url);
+
+readFileSync(template);
+```
+
+</code-file>
+</code-migration>
+
 ### Macros
 
 Macros now run inside Parcel's embedded JavaScript runtime rather than in Node.js, so some Node APIs such as `fetch`, timers, and `child_process` are not available. See [Runtime environment](../features/macros.md#runtime-environment) for details. In addition, the `this.invalidateOnFileChange` and related APIs have been removed. Parcel now tracks the files your macros read automatically.
@@ -353,6 +382,77 @@ Macros now run inside Parcel's embedded JavaScript runtime rather than in Node.j
 ### Scope hoisting
 
 Parcel 3 no longer concatenates modules into a single scope ("scope hoisting"). Tree shaking is still supported, and unused exports are removed from your production builds. The `--no-scope-hoist` CLI flag has been removed. See [Tree shaking](../features/tree-shaking.md) for details on how to make sure your code can be tree shaken.
+
+## React Server Components
+
+[React Server Components](../recipes/rsc.md) are now enabled in your `.parcelrc` by extending `@parcel/config-rsc` instead of `@parcel/config-default`. This is built into Parcel, so you don't need to install it.
+
+You no longer need separate client and server targets with the `react-client` and `react-server` contexts. Parcel automatically builds your server as React Server Components, and the code it loads in the browser as Client Components. Pass your entries to the CLI or list them in the top-level `source` field, and use the [`parcel run`](../features/cli.md#parcel-run-%3Centries%3E) command to run your server in development.
+
+<code-migration>
+<code-file name="package.json">
+
+```json/1-10,12
+{
+  "server": "dist/server.js",
+  "targets": {
+    "server": {
+      "source": "src/server.js",
+      "context": "react-server",
+      "includeNodeModules": {
+        "express": false
+      }
+    }
+  },
+  "scripts": {
+    "start": "parcel",
+    "build": "parcel build"
+  }
+}
+```
+
+</code-file>
+<code-file name="package.json">
+
+```json/1-8,10
+{
+  "source": "src/server.js",
+  "targets": {
+    "default": {
+      "includeNodeModules": {
+        "express": false
+      }
+    }
+  },
+  "scripts": {
+    "start": "parcel run",
+    "build": "parcel build"
+  }
+}
+```
+
+</code-file>
+</code-migration>
+
+<code-sample>
+<code-file name=".parcelrc">
+
+```json/1
+{
+  "extends": "@parcel/config-rsc"
+}
+```
+
+</code-file>
+</code-sample>
+
+The server is built for Node.js by default. Set the [`context`](../features/targets.md#context) option to `bun`, `deno`, or `workerd` to use a different runtime. The `react-server` context is still supported as a shorthand for a Node.js target, but `.parcelrc` must extend `@parcel/config-rsc` either way.
+
+There are also some differences in how Server Components are compiled:
+
+- **Environment variables** – `process.env` is no longer replaced at build time in Server Components, except for `NODE_ENV`. Other variables are read when your server runs, so they must be set in that environment. This includes variables defined in `.env` files, which are not loaded by your server automatically. Use `import.meta.env` to replace a variable at build time instead. Client Components are unaffected. See [Environment variables](../features/node-emulation.md#environment-variables) for details.
+- **URLs** – `new URL('./image.png', import.meta.url)` now returns a `file:` URL in Server Components, as it does in other server code. To get a public URL that can be rendered in the browser, import it with the `url` type. See [URLs on servers](#urls-on-servers) above.
+- **Static rendering** – The `react-static` target is not yet supported.
 
 ## CLI
 
