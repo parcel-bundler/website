@@ -1,6 +1,6 @@
 # Building a framework
 
-Parcel includes everything you need to build a full stack framework. Unlike many other tools, it builds your client and server together, in a single build. This means your framework doesn't need to run multiple builds, or pass files such as manifests between them. The plugin system lets you define your own conventions, like file-based routing, and generate code using information about the whole app.
+Parcel includes everything you need to build a full stack framework. Unlike many other tools, it builds your client and server together, in a single build with a unified module graph. This means your framework doesn't need to run multiple builds, or pass files such as manifests between them. The plugin system lets you define your own conventions, like file-based routing, and generate code using information about the whole app.
 
 This guide builds a small React framework with file-based routing, server rendering, code splitting, server functions, hot reloading, pre-rendering, and support for deploying to multiple platforms. The same approach works with any UI library, and to integrate an existing framework with Parcel.
 
@@ -330,10 +330,12 @@ There is one problem so far. If a route imports a CSS file, it won't load until 
 
 This information is only available after the whole app is bundled. The [`generate`](../plugin-system/resolver.md#generating-modules-from-the-bundle-graph) method of a resolver is called at this point. It receives the bundle graph, and generates a module that the server can import. The `code` template tag allows it to include the URLs of bundles before their final names are known.
 
+To find the routes, the resolver adds a [tag](../plugin-system/transformer.md#tags) to the `my-framework:routes` module. The module is built for both the server and the browser, so we look for the browser version. It has a dependency for each route, which refers to the bundle that the route is in.
+
 <code-sample>
 <code-file name="packages/my-framework/src/resolver.js">
 
-```javascript/0,11-12,20-25
+```javascript/0,10,12-13,21-26
 import {Resolver, bundleUrl, code, join} from '@parcel/plugin';
 import path from 'path';
 
@@ -344,6 +346,7 @@ export default new Resolver({
         return {
           filePath: path.join(options.projectRoot, 'my-framework-routes.js'),
           load: true,
+          tags: ['routes'],
         };
       case 'my-framework:manifest':
         return {generate: true};
@@ -354,38 +357,31 @@ export default new Resolver({
 
   // ...
 
-  generate({dependency, bundleGraph, config, options}) {
+  generate({dependency, bundleGraph, config}) {
     switch (dependency.specifier) {
       case 'my-framework:manifest':
-        return {code: generateManifest(bundleGraph, config, options)};
+        return {code: generateManifest(bundleGraph, config)};
     }
   },
 });
 
 // The scripts and stylesheets for each route.
-function generateManifest(bundleGraph, config, options) {
-  let dir = path.join(options.projectRoot, config.routes);
-  let routes = [];
-  for (let bundle of bundleGraph.getBundles()) {
-    let file = bundle.getMainEntry()?.filePath;
-    if (
-      bundle.type !== 'js' ||
-      !bundle.target.isBrowser() ||
-      !file?.startsWith(dir + path.sep)
-    ) {
-      continue;
-    }
+function generateManifest(bundleGraph, config) {
+  let module = bundleGraph
+    .getAssetsWithTag('routes')
+    .find(asset => asset.target.isBrowser());
 
-    let route = JSON.stringify(routePath(path.relative(dir, file)));
+  let routes = module.getDependencies().map(dependency => {
+    let file = path.relative(config.routes, dependency.specifier);
+    let route = JSON.stringify(routePath(file));
+    let bundle = bundleGraph.getReferencedBundle(dependency);
     let files = [bundle, ...bundleGraph.getReferencedBundles(bundle)].filter(
       b => b.target.isBrowser(),
     );
     let scripts = files.filter(b => b.type === 'js').map(bundleUrl);
     let styles = files.filter(b => b.type === 'css').map(bundleUrl);
-    routes.push(
-      code`  ${route}: {scripts: [${join(scripts, ', ')}], styles: [${join(styles, ', ')}]},\n`,
-    );
-  }
+    return code`  ${route}: {scripts: [${join(scripts, ', ')}], styles: [${join(styles, ', ')}]},\n`;
+  });
 
   return code`exports.manifest = {\n${routes}};\n`;
 }
@@ -583,7 +579,7 @@ export default new Resolver({
     return null;
   },
 
-  generate({dependency, bundleGraph, config, options}) {
+  generate({dependency, bundleGraph, config}) {
     switch (dependency.specifier) {
       // ...
       case 'my-framework:server-functions':
@@ -699,6 +695,7 @@ if (module.hot) {
 if (module.hot) {
   window.addEventListener('parcelhmrreload', event => {
     event.preventDefault();
+    // Re-fetch and re-render...
   });
 }
 ```
@@ -1038,8 +1035,8 @@ There are a few more things to consider in a real framework:
 
 When you're ready to publish your framework, there are a few things to keep in mind.
 
-- Parcel doesn't compile JSX using the [automatic runtime](../languages/javascript.md#jsx) in packages installed from npm. Compile the JSX in your runtime code before publishing it. Import attributes and virtual modules should be left as is, because they are processed by Parcel as part of the user's build.
+- Plugins can also be written as [native plugins](../plugin-system/native-plugins.md) in languages like Rust, Go, or Swift. This is a good choice for transformers that run on every file. A framework may use a mix of both JS and native plugins, and a single native library can implement multiple types of plugins.
 - Specify the versions of Parcel you support in the [`engines`](../plugin-system/authoring-plugins.md#engines) field of your `package.json`.
-- Plugins can also be written as [native plugins](../plugin-system/native-plugins.md) in languages like Rust, Go, or Swift. This is a good choice for transformers that run on every file. A framework may use a mix of both, and a single native library can implement multiple types of plugins.
+- Parcel doesn't compile JSX in node_modules. Compile the JSX in your runtime code before publishing it. Import attributes and virtual modules should be left as is, because they are processed by Parcel as part of the user's build.
 
 See the documentation for each plugin type to learn more about what's possible: [Entry resolver](../plugin-system/entry-resolver.md), [Resolver](../plugin-system/resolver.md), [Transformer](../plugin-system/transformer.md), and [Linker](../plugin-system/linker.md).
