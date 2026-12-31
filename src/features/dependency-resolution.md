@@ -267,7 +267,7 @@ Glob imports also work with CSS:
 @import "./components/*.css";
 ```
 
-is equivalent to:
+The order of the matching stylesheets is not guaranteed. If the cascade depends on their order, write the imports explicitly:
 
 ```css
 @import "./components/button.css";
