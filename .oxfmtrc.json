@@ -6,5 +6,6 @@
   "trailingComma": "all",
   "arrowParens": "avoid",
   "printWidth": 80,
-  "sortPackageJson": false
+  "sortPackageJson": false,
+  "ignorePatterns": ["api/**"]
 }

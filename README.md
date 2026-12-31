@@ -1,6 +1,6 @@
-# 🌎 Parcel 2 website
+# 🌎 Parcel 3 website
 
-This is the website for Parcel v2. Please help us out by giving your feedback in issues, and feel free to send pull requests for contributions. 😍
+This is the website for Parcel v3. Please help us out by giving your feedback in issues, and feel free to send pull requests for contributions. 😍
 
 ## Contributing
 

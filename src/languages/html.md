@@ -483,7 +483,7 @@ The returned HTML is processed as if it were written in the page. Dependencies s
 
 ### Custom elements
 
-Macros can also be called using custom elements. The `<parcel:define>` element defines an element name that calls a macro. These elements receive their content and attributes just like `<parcel:macro>`. Place `<parcel:define>` before the elements that use it, such as in the `<head>`. df
+Macros can also be called using custom elements. The `<parcel:define>` element defines an element name that calls a macro. These elements receive their content and attributes just like `<parcel:macro>`. Place `<parcel:define>` before the elements that use it, such as in the `<head>`.
 
 <code-sample>
 <code-file name="index.html">
