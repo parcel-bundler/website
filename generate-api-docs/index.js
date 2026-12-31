@@ -1,5 +1,6 @@
-// Generates the plugin API reference (api/*.html) from the TypeScript
-// definitions of the Parcel v3 plugin API (packages-v3/plugin/src/types.ts).
+// Generates the plugin API reference (api/*.html, and api/*.md for the markdown
+// version of the docs, see generate-markdown.mjs) from the TypeScript definitions
+// of the Parcel v3 plugin API (packages-v3/plugin/src/types.ts).
 //
 // Usage: node generate-api-docs/ /path/to/parcel-repo ./api
 //
@@ -489,22 +490,50 @@ function urlToType(name) {
 }
 
 let typeReferenced = new SetMap();
-let referenceRegexes = null;
+let typeNames = null;
+let functionNames = null;
+
+// Links the names of documented types in `contents`, which is HTML. Functions
+// have names that are also ordinary words or properties (e.g. `code`), so they
+// are only linked where they are written as code on their own in a description,
+// e.g. `importSymbol` or `importSymbol()`.
 function replaceReferences(name, contents) {
   if (!contents) return contents;
-  if (!referenceRegexes) {
-    referenceRegexes = [...typeToSection.keys()].map(n => [
-      n,
-      new RegExp(`(^|[^\\w$#])(${n})(?=$|[^\\w$])`, 'g'),
-    ]);
+  if (!typeNames) {
+    let isFunction = n =>
+      /^(TSDeclareFunction|FunctionDeclaration|VariableDeclaration)$/.test(
+        collected.get(n).declaration.type,
+      );
+    let names = [...typeToSection.keys()];
+    typeNames = new RegExp(
+      `(?<![\\w$#])(?:${names.filter(n => !isFunction(n)).join('|')})(?![\\w$])`,
+      'g',
+    );
+    functionNames = new Set(names.filter(isFunction));
   }
-  for (let [n, re] of referenceRegexes) {
-    contents = contents.replace(re, (_, l, type) => {
-      if (n !== name) typeReferenced.add(n, name);
-      return l + `<a href="${urlToType(type)}">` + type + '</a>';
-    });
-  }
-  return contents;
+
+  let reference = type => {
+    if (type !== name) typeReferenced.add(type, name);
+    return `<a href="${urlToType(type)}">${type}</a>`;
+  };
+
+  // Only replace text, not tags or their attributes, or text that is already a link.
+  let tokens = contents.split(/(<[^>]*>)/);
+  let inLink = false;
+  return tokens
+    .map((token, i) => {
+      if (i % 2 === 1) {
+        if (/^<\/?a\b/.test(token)) inLink = token[1] !== '/';
+        return token;
+      }
+      if (inLink) return token;
+      let fn = token.match(/^(\w+)(\(\))?$/);
+      if (fn && functionNames.has(fn[1]) && tokens[i - 1] === '<code>') {
+        return reference(fn[1]) + (fn[2] || '');
+      }
+      return token.replace(typeNames, reference);
+    })
+    .join('');
 }
 
 // ---------------------------
@@ -529,8 +558,12 @@ for (let [name, {declaration, loc, file}] of collected) {
   let jsDoc = docs.get(name);
   if (!jsDoc) continue;
   let section = typeToSection.get(name);
-  let link = s => replaceReferences(name, s);
-  let code = s => link(escapeHtml(s));
+  let link = doc => doc && {...doc, html: replaceReferences(name, doc.html)};
+  // Code is also kept as is for the markdown output.
+  let code = s => ({
+    source: s,
+    html: replaceReferences(name, escapeHtml(s)),
+  });
 
   let tags = jsDoc.tags
     .filter(t => t.type === 'param' || t.type === 'property')
@@ -570,12 +603,9 @@ for (let [name, {declaration, loc, file}] of collected) {
         returns: link(d.returns),
       })),
       definition: [
-        {value: code(header)},
-        ...visible.map(m => ({
-          key: m.name,
-          value: indent(code(m.text)),
-        })),
-        {value: '}'},
+        code(header),
+        ...visible.map(m => ({key: m.name, ...code(indent(m.text))})),
+        code('}'),
       ],
     });
   } else {
@@ -612,7 +642,7 @@ for (let [name, {declaration, loc, file}] of collected) {
 
 const EXPERIMENTAL = `<figure class="well warning"><div>Marked as experimental</div></figure>`;
 function deprecated(text) {
-  return `<figure class="well warning"><div>Deprecated${text ? `: ${text}` : ''}</div></figure>`;
+  return `<figure class="well warning"><div>Deprecated${text.html ? `: ${text.html}` : ''}</div></figure>`;
 }
 
 function flags(item) {
@@ -627,13 +657,13 @@ function list(title, items) {
   return (
     `<h5>${title}</h5>\n<ul>` +
     items
-      .map(p => `<li><b><code>${p.name}</code></b>: ${p.description}</li>`)
+      .map(p => `<li><b><code>${p.name}</code></b>: ${p.description.html}</li>`)
       .join('\n') +
     `</ul>\n`
   );
 }
 
-function write(file, data) {
+function writeHtml(file, data) {
   let output = `${GENERATED_MARKER}
 <html>
 <head>
@@ -689,7 +719,7 @@ function write(file, data) {
     type.file.filename
   }:${loc.start.line}</i></a>
 </h4>
-${type.description || ''}
+${type.description.html}
 ${flags(type)}`;
 
     if (type.type === 'interface') {
@@ -702,26 +732,26 @@ ${flags(type)}`;
         type.tags.filter(t => t.type === 'param'),
       );
       for (let t of type.definition) {
-        output += `<pre class="interface"><code>${t.value}</code></pre>\n`;
+        output += `<pre class="interface"><code>${t.html}</code></pre>\n`;
         if (t.key == null) continue;
         let member = type.members.find(m => m.name === t.key);
         if (!member) continue;
         output += `<div class="inline-method">`;
         output += flags(member);
-        output += member.description;
+        output += member.description.html;
         if (member.type === 'method') {
           if (member.params.length) {
             output += `<b>Params:</b>\n<ul>`;
             for (let param of member.params) {
-              output += `<li><b><code>${param.name}</code></b>: ${param.description}</li>`;
+              output += `<li><b><code>${param.name}</code></b>: ${param.description.html}</li>`;
             }
             output += `</ul>`;
           }
           if (member.returns) {
-            output += `<p><b>Returns:</b> ${member.returns}</p>`;
+            output += `<p><b>Returns:</b> ${member.returns.html}</p>`;
           }
         } else if (member.default != null) {
-          output += `<p>Default value: <code>${escapeHtml(member.default)}</code></p>`;
+          output += `<p>Default value: <code>${escapeHtml(member.default.markdown)}</code></p>`;
         }
         output += `</div>`;
       }
@@ -739,7 +769,7 @@ ${flags(type)}`;
         type.tags.filter(t => t.type === 'param'),
       );
       output += `<h5>Type</h5>
-<pre><code>${type.definition}</code></pre>`;
+<pre><code>${type.definition.html}</code></pre>`;
     }
     output += `
 ${
@@ -759,19 +789,94 @@ ${[...refs]
   fs.writeFileSync(file, output);
 }
 
+// A JSDoc comment for a member, from its parsed documentation.
+function comment(member) {
+  let parts = [member.description.markdown];
+  let tags = [];
+  if (member.experimental) tags.push('@experimental');
+  if (member.deprecated != null) {
+    tags.push(`@deprecated ${member.deprecated.markdown}`.trim());
+  }
+  for (let param of member.params || []) {
+    tags.push(`@param ${param.name} ${param.description.markdown}`.trim());
+  }
+  if (member.returns) tags.push(`@returns ${member.returns.markdown}`);
+  if (member.default) tags.push(`@default ${member.default.markdown}`);
+  parts.push(tags.join('\n'));
+
+  let lines = parts.filter(Boolean).join('\n\n').split('\n');
+  if (lines.length === 1) return lines[0] && `/** ${lines[0]} */`;
+  return ['/**', ...lines.map(l => ` * ${l}`.trimEnd()), ' */'].join('\n');
+}
+
+// Each type as a heading, its description, and its definition as TypeScript
+// with doc comments. Links are relative to api/, like in the HTML.
+function writeMarkdown(file, data) {
+  let blocks = [GENERATED_MARKER];
+  for (let [name, type] of data) {
+    blocks.push(`### ${name}`);
+    if (type.experimental) blocks.push('**Experimental**');
+    if (type.deprecated != null) {
+      let text = type.deprecated.markdown;
+      blocks.push(`**Deprecated**${text ? `: ${text}` : ''}`);
+    }
+    blocks.push(type.description.markdown);
+    blocks.push(
+      type.tags
+        .filter(t => ['property', 'method', 'param'].includes(t.type))
+        // Indent continuation lines so they stay within the list item.
+        .map(t =>
+          `- \`${t.name}\`: ${t.description.markdown}`.replace(
+            /\n(?=.)/g,
+            '\n  ',
+          ),
+        )
+        .join('\n'),
+    );
+
+    let definition =
+      type.type === 'interface'
+        ? type.definition.flatMap(t => {
+            let member =
+              t.key != null && type.members.find(m => m.name === t.key);
+            let doc = member && comment(member);
+            return doc ? [indent(doc), t.source] : [t.source];
+          })
+        : [type.definition.source];
+    blocks.push(`\`\`\`ts\n${definition.join('\n')}\n\`\`\``);
+  }
+
+  // Code can't contain links, so list the types it refers to on other pages.
+  let elsewhere = [...typeReferenced]
+    .filter(([n, refs]) => !data.has(n) && [...refs].some(r => data.has(r)))
+    .map(([n]) => n)
+    .sort();
+  if (elsewhere.length > 0) {
+    let links = elsewhere.map(n => `[${n}](${urlToType(n)})`);
+    blocks.push(`Types documented on other pages: ${links.join(', ')}`);
+  }
+
+  fs.writeFileSync(file, blocks.filter(Boolean).join('\n\n') + '\n');
+}
+
 fs.mkdirSync(OUTPUT_DIR, {recursive: true});
 let written = new Set();
 for (let [section, data] of generated) {
-  let file = path.join(OUTPUT_DIR, section + '.html');
-  write(file, data);
-  written.add(path.resolve(file));
-  console.log('wrote', file);
+  for (let [extension, write] of [
+    ['.html', writeHtml],
+    ['.md', writeMarkdown],
+  ]) {
+    let file = path.join(OUTPUT_DIR, section + extension);
+    write(file, data);
+    written.add(path.resolve(file));
+    console.log('wrote', file);
+  }
 }
 
 // Remove previously generated files for sections that no longer exist.
 for (let f of fs.readdirSync(OUTPUT_DIR)) {
   let file = path.resolve(OUTPUT_DIR, f);
-  if (!f.endsWith('.html') || written.has(file)) continue;
+  if (!/\.(html|md)$/.test(f) || written.has(file)) continue;
   if (fs.readFileSync(file, 'utf8').startsWith(GENERATED_MARKER)) {
     fs.unlinkSync(file);
     console.log('removed', file);

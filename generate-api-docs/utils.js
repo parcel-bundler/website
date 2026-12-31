@@ -39,6 +39,16 @@ function extractJSDocComment(node) {
 }
 module.exports.extractJSDocComment = extractJSDocComment;
 
+// Doc comments are markdown. They are kept as is for the markdown output, along
+// with their HTML.
+const block = text => ({markdown: toMarkdown(text), html: marked(text)});
+const inline = text => ({
+  markdown: toMarkdown(text),
+  html: marked.parseInline(text),
+});
+// Some comments use <code> tags rather than backticks.
+const toMarkdown = text => text.replace(/<code>([^`]*?)<\/code>/g, '`$1`');
+
 // Tags whose presence hides the documented item.
 const HIDDEN_TAGS = new Set(['private', 'internal', 'hidden', 'ignore']);
 // Tags that are accepted but not rendered.
@@ -46,7 +56,8 @@ const IGNORED_TAGS = new Set(['see', 'example', 'template', 'type', 'typedef']);
 
 function emptyJsDoc() {
   return {
-    description: '',
+    // Descriptions are {markdown, html}.
+    description: block(''),
     // Array<{type: "param" | "property" | "default" | "returns", name, description}>
     tags: [],
     section: null,
@@ -76,7 +87,7 @@ function parseJsDocComment(contents) {
   }
 
   let result = emptyJsDoc();
-  result.description = marked(description.trim());
+  result.description = block(description.trim());
 
   for (let {tag, text} of rawTags) {
     text = text.trim();
@@ -89,17 +100,21 @@ function parseJsDocComment(contents) {
         result.experimental = true;
         break;
       case 'deprecated':
-        result.deprecated = text ? marked.parseInline(text) : '';
+        result.deprecated = inline(text);
         break;
       case 'default':
-        result.tags.push({type: 'default', name: '', description: text});
+        result.tags.push({
+          type: 'default',
+          name: '',
+          description: inline(text),
+        });
         break;
       case 'returns':
       case 'return':
         result.tags.push({
           type: 'returns',
           name: '',
-          description: marked.parseInline(text),
+          description: inline(text),
         });
         break;
       case 'param':
@@ -112,7 +127,7 @@ function parseJsDocComment(contents) {
         result.tags.push({
           type: tag === 'param' ? 'param' : 'property',
           name: pm ? pm[1] : text,
-          description: marked.parseInline(pm ? pm[2] : ''),
+          description: inline(pm ? pm[2] : ''),
         });
         break;
       }

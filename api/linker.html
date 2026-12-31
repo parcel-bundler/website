@@ -45,15 +45,15 @@
   <span id="DependencySymbol">DependencySymbol</span>
   <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1228"><i>packages-v3/plugin/src/types.ts:1228</i></a>
 </h4>
-<p>A symbol that a dependency requests. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>.getDependencySymbols</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+<p>A symbol that a dependency requests. See <code><a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>.getDependencySymbols</code>.</p>
 
 <pre class="interface"><code>type <a href="../src/plugin-system/linker.md#DependencySymbol">DependencySymbol</a> = {</code></pre>
 <pre class="interface"><code>  readonly name: string;</code></pre>
-<div class="inline-method"><p>The name the importer requests, or <<a href="../src/plugin-system/api.md#code">code</a>>*</<a href="../src/plugin-system/api.md#code">code</a>> for the whole module.</p>
+<div class="inline-method"><p>The name the importer requests, or <code>*</code> for the whole module.</p>
 </div><pre class="interface"><code>  readonly asset: <a href="../src/plugin-system/transformer.md#Asset">Asset</a> | undefined;</code></pre>
 <div class="inline-method"><p>The asset that provides the symbol, or undefined if nothing in the graph does.</p>
 </div><pre class="interface"><code>  readonly exportName: string | undefined;</code></pre>
-<div class="inline-method"><p>The symbol&#39;s name in <<a href="../src/plugin-system/api.md#code">code</a>>asset</<a href="../src/plugin-system/api.md#code">code</a>>&#39;s exports, which differs from <<a href="../src/plugin-system/api.md#code">code</a>>name</<a href="../src/plugin-system/api.md#code">code</a>> if it was renamed.</p>
+<div class="inline-method"><p>The symbol&#39;s name in <code>asset</code>&#39;s exports, which differs from <code>name</code> if it was renamed.</p>
 </div><pre class="interface"><code>}</code></pre>
 
 <h5>Referenced by:</h5>
@@ -64,17 +64,17 @@
   <span id="GeneratedModule">GeneratedModule</span>
   <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1241"><i>packages-v3/plugin/src/types.ts:1241</i></a>
 </h4>
-<p>A module a linker, or a resolver&#39;s <<a href="../src/plugin-system/api.md#code">code</a>>generate</<a href="../src/plugin-system/api.md#code">code</a>> method, generates from the bundle graph.</p>
+<p>A module a linker, or a resolver&#39;s <code>generate</code> method, generates from the bundle graph.</p>
 
 <pre class="interface"><code>type <a href="../src/plugin-system/linker.md#GeneratedModule">GeneratedModule</a> = {</code></pre>
-<pre class="interface"><code>  readonly <a href="../src/plugin-system/api.md#code">code</a>?: import('./link').<a href="../src/plugin-system/api.md#GeneratedCode">GeneratedCode</a>;</code></pre>
-<div class="inline-method"><p>The module&#39;s <a href="../src/plugin-system/api.md#code">code</a>, created with the <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#code">code</a></<a href="../src/plugin-system/api.md#code">code</a>> tag. It runs before <<a href="../src/plugin-system/api.md#code">code</a>>exports</<a href="../src/plugin-system/api.md#code">code</a>> are evaluated, e.g. to
-define something they share, or may assign its own <<a href="../src/plugin-system/api.md#code">code</a>>exports</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+<pre class="interface"><code>  readonly code?: import('./link').<a href="../src/plugin-system/api.md#GeneratedCode">GeneratedCode</a>;</code></pre>
+<div class="inline-method"><p>The module&#39;s code, created with the <code><a href="../src/plugin-system/api.md#code">code</a></code> tag. It runs before <code>exports</code> are evaluated, e.g. to
+define something they share, or may assign its own <code>exports</code>.</p>
 </div><pre class="interface"><code>  readonly exports?: Readonly&lt;Record&lt;string, import('./link').<a href="../src/plugin-system/api.md#GeneratedCode">GeneratedCode</a>&gt;&gt;;</code></pre>
-<div class="inline-method"><p>An expression for each of the module&#39;s exports, created with the <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#code">code</a></<a href="../src/plugin-system/api.md#code">code</a>> tag. An export named <<a href="../src/plugin-system/api.md#code">code</a>>*</<a href="../src/plugin-system/api.md#code">code</a>>
+<div class="inline-method"><p>An expression for each of the module&#39;s exports, created with the <code><a href="../src/plugin-system/api.md#code">code</a></code> tag. An export named <code>*</code>
 is the whole exports object. These should include every symbol the dependency requests: use
-<<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#importSymbol">importSymbol</a></<a href="../src/plugin-system/api.md#code">code</a>> alone to pass one through. For <<a href="../src/plugin-system/api.md#code">code</a>>import()</<a href="../src/plugin-system/api.md#code">code</a>>, the importer gets a promise for them.</p>
-<p>An expression that uses <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#importSymbol">importSymbol</a></<a href="../src/plugin-system/api.md#code">code</a>> is evaluated when the export is first read.</p>
+<code><a href="../src/plugin-system/api.md#importSymbol">importSymbol</a></code> alone to pass one through. For <code>import()</code>, the importer gets a promise for them.</p>
+<p>An expression that uses <code><a href="../src/plugin-system/api.md#importSymbol">importSymbol</a></code> is evaluated when the export is first read.</p>
 </div><pre class="interface"><code>  readonly id?: string;</code></pre>
 <div class="inline-method"><p>The module&#39;s id in the output. It must be unique and stable between builds. Defaults to one
 derived from the plugin, and the dependency or bundle it was generated for.</p>
@@ -91,7 +91,7 @@ derived from the plugin, and the dependency or bundle it was generated for.</p>
 <p>Linkers run only for application targets, after bundling and before packaging. They can replace
 what an importer sees for a dependency with a generated module, and run a generated module
 before a bundle&#39;s entries.</p>
-<p><<a href="../src/plugin-system/api.md#code">code</a>>config</<a href="../src/plugin-system/api.md#code">code</a>> is the configuration given for the plugin in .parcelrc, if any.</p>
+<p><code>config</code> is the configuration given for the plugin in .parcelrc, if any.</p>
 
 <pre class="interface"><code>type <a href="../src/plugin-system/linker.md#Linker">Linker</a>&lt;ConfigType&gt; = {</code></pre>
 <pre class="interface"><code>  link?(args: {
@@ -103,14 +103,14 @@ before a bundle&#39;s entries.</p>
     options: <a href="../src/plugin-system/api.md#PluginOptions">PluginOptions</a>;
     fs: <a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a>;
   }): <a href="../src/plugin-system/linker.md#GeneratedModule">GeneratedModule</a> | null | undefined;</code></pre>
-<div class="inline-method"><p>Returns the module <<a href="../src/plugin-system/api.md#code">code</a>>importer</<a href="../src/plugin-system/api.md#code">code</a>> sees for <<a href="../src/plugin-system/api.md#code">code</a>>dependency</<a href="../src/plugin-system/api.md#code">code</a>> instead of what it resolved to, or nullish to
+<div class="inline-method"><p>Returns the module <code>importer</code> sees for <code>dependency</code> instead of what it resolved to, or nullish to
 leave it to the next linker. The module replaces all of the symbols the dependency requests (see
-<<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>.getDependencySymbols</<a href="../src/plugin-system/api.md#code">code</a>>). Called for every dependency of every bundled asset that
+<code><a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>.getDependencySymbols</code>). Called for every dependency of every bundled asset that
 resolves to an asset, so it should return quickly when it doesn&#39;t apply.</p>
 <b>Params:</b>
 <ul><li><b><code>args.bundle</code></b>: <p>The bundle the dependency loads, if it resolves to another bundle.</p>
 </li><li><b><code>args.fs</code></b>: <p>For reading the files the result depends on. A change to one names, links and packages every
-bundle again. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+bundle again. See <code><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></code>.</p>
 </li></ul></div><pre class="interface"><code>  linkEntry?(args: {
     bundle: <a href="../src/plugin-system/api.md#Bundle">Bundle</a>;
     bundleGraph: <a href="../src/plugin-system/api.md#BundleGraph">BundleGraph</a>;
@@ -118,10 +118,10 @@ bundle again. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="
     options: <a href="../src/plugin-system/api.md#PluginOptions">PluginOptions</a>;
     fs: <a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a>;
   }): <a href="../src/plugin-system/linker.md#GeneratedModule">GeneratedModule</a> | null | undefined;</code></pre>
-<div class="inline-method"><p>Returns a module that runs when <<a href="../src/plugin-system/api.md#code">code</a>>bundle</<a href="../src/plugin-system/api.md#code">code</a>> starts, before its entries, or nullish.</p>
+<div class="inline-method"><p>Returns a module that runs when <code>bundle</code> starts, before its entries, or nullish.</p>
 <b>Params:</b>
 <ul><li><b><code>args.fs</code></b>: <p>For reading the files the result depends on. A change to one names, links and packages every
-bundle again. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+bundle again. See <code><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></code>.</p>
 </li></ul></div><pre class="interface"><code>}</code></pre>
 
 

@@ -51,7 +51,7 @@
 <div class="inline-method"><p>An absolute path to the resolved file.</p>
 </div><pre class="interface"><code>  readonly pipeline?: string | null;</code></pre>
 <div class="inline-method"><p>An optional named pipeline to use to compile the resolved file. Defaults to the
-dependency&#39;s pipeline. <<a href="../src/plugin-system/api.md#code">code</a>>null</<a href="../src/plugin-system/api.md#code">code</a>> removes the pipeline.</p>
+dependency&#39;s pipeline. <code>null</code> removes the pipeline.</p>
 </div><pre class="interface"><code>  readonly query?: URLSearchParams | string | null;</code></pre>
 <div class="inline-method"><p>Query parameters to be used by transformers when compiling the resolved file.</p>
 </div><pre class="interface"><code>  readonly isExcluded?: boolean | null;</code></pre>
@@ -60,20 +60,20 @@ dependency&#39;s pipeline. <<a href="../src/plugin-system/api.md#code">code</a>>
 <div class="inline-method"><p>Whether the dependency should be left out of the bundle, to be loaded at runtime.</p>
 </div><pre class="interface"><code>  readonly generate?: boolean | null;</code></pre>
 <div class="inline-method"><p>Whether this resolver generates the module once the bundle graph is complete, with its
-<<a href="../src/plugin-system/api.md#code">code</a>>generate</<a href="../src/plugin-system/api.md#code">code</a>> method, e.g. one listing assets a framework found in it. There&#39;s no file.</p>
+<code>generate</code> method, e.g. one listing assets a framework found in it. There&#39;s no file.</p>
 </div><pre class="interface"><code>  readonly sideEffects?: boolean | null;</code></pre>
-<div class="inline-method"><p>Corresponds to <a href="../src/plugin-system/transformer.md#Asset">Asset</a>&#39;s <<a href="../src/plugin-system/api.md#code">code</a>>sideEffects</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
-</div><pre class="interface"><code>  readonly <a href="../src/plugin-system/api.md#code">code</a>?: string | null;</code></pre>
-<div class="inline-method"><p>The <a href="../src/plugin-system/api.md#code">code</a> of the resolved asset. If provided, this is used rather than reading the file from disk.
+<div class="inline-method"><p>Corresponds to <a href="../src/plugin-system/transformer.md#Asset">Asset</a>&#39;s <code>sideEffects</code>.</p>
+</div><pre class="interface"><code>  readonly code?: string | null;</code></pre>
+<div class="inline-method"><p>The code of the resolved asset. If provided, this is used rather than reading the file from disk.
 It&#39;s generated for every dependency that resolves to the asset, and what it reads invalidates
-the assets with those dependencies, so for a module the resolver generates, prefer <<a href="../src/plugin-system/api.md#code">code</a>>load</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+the assets with those dependencies, so for a module the resolver generates, prefer <code>load</code>.</p>
 </div><pre class="interface"><code>  readonly load?: boolean | null;</code></pre>
-<div class="inline-method"><p>Whether this resolver&#39;s <<a href="../src/plugin-system/api.md#code">code</a>>load</<a href="../src/plugin-system/api.md#code">code</a>> generates the asset&#39;s <a href="../src/plugin-system/api.md#code">code</a> when the asset is transformed, rather
-than reading <<a href="../src/plugin-system/api.md#code">code</a>>filePath</<a href="../src/plugin-system/api.md#code">code</a>>, which need not exist: a virtual module. It&#39;s loaded once however many
-dependencies resolve to it, and what <<a href="../src/plugin-system/api.md#code">code</a>>load</<a href="../src/plugin-system/api.md#code">code</a>> reads through its <<a href="../src/plugin-system/api.md#code">code</a>>fs</<a href="../src/plugin-system/api.md#code">code</a>> invalidates only the asset.</p>
+<div class="inline-method"><p>Whether this resolver&#39;s <code>load</code> generates the asset&#39;s code when the asset is transformed, rather
+than reading <code>filePath</code>, which need not exist: a virtual module. It&#39;s loaded once however many
+dependencies resolve to it, and what <code>load</code> reads through its <code>fs</code> invalidates only the asset.</p>
 </div><pre class="interface"><code>  readonly tags?: ReadonlyArray&lt;string&gt; | null;</code></pre>
 <div class="inline-method"><p>Tags for the resolved asset, in this plugin&#39;s package&#39;s namespace, e.g. to mark a module the
-resolver generates for a linker to find. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/transformer.md#Asset">Asset</a>.hasTag</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+resolver generates for a linker to find. See <code><a href="../src/plugin-system/transformer.md#Asset">Asset</a>.hasTag</code>.</p>
 </div><pre class="interface"><code>}</code></pre>
 
 <h5>Referenced by:</h5>
@@ -84,7 +84,7 @@ resolver generates for a linker to find. See <<a href="../src/plugin-system/api.
   <span id="Resolver">Resolver</span>
   <a href="https://github.com/parcel-bundler/parcel/blob/4455ad41a6126a35d7b1bd62c3a8b8100f4b039a/packages-v3/plugin/src/types.ts#L1003"><i>packages-v3/plugin/src/types.ts:1003</i></a>
 </h4>
-<p><<a href="../src/plugin-system/api.md#code">code</a>>config</<a href="../src/plugin-system/api.md#code">code</a>> is the configuration given for the plugin in .parcelrc, if any.</p>
+<p><code>config</code> is the configuration given for the plugin in .parcelrc, if any.</p>
 
 <pre class="interface"><code>type <a href="../src/plugin-system/resolver.md#Resolver">Resolver</a>&lt;ConfigType&gt; = {</code></pre>
 <pre class="interface"><code>  resolve(args: {
@@ -100,19 +100,19 @@ anything else that isn&#39;t an object throws.</p>
 <b>Params:</b>
 <ul><li><b><code>args.fs</code></b>: <p>For reading the files the resolution depends on, including checking whether files exist. A
 change to one transforms the asset with the dependency again, and resolves its dependencies
-again. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+again. See <code><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></code>.</p>
 </li></ul></div><pre class="interface"><code>  load?(args: {
     asset: <a href="../src/plugin-system/transformer.md#Asset">Asset</a>;
     config: ConfigType;
     options: <a href="../src/plugin-system/api.md#PluginOptions">PluginOptions</a>;
     fs: <a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a>;
-  }): <a href="../src/plugin-system/api.md#Async">Async</a>&lt;string | {<a href="../src/plugin-system/api.md#code">code</a>: string; map?: <a href="../src/plugin-system/api.md#SourceMapInput">SourceMapInput</a> | null}&gt;;</code></pre>
-<div class="inline-method"><p>Generate the <a href="../src/plugin-system/api.md#code">code</a> of an asset this resolver resolved with <<a href="../src/plugin-system/api.md#code">code</a>>load: true</<a href="../src/plugin-system/api.md#code">code</a>>, before it&#39;s transformed.
-Return the <a href="../src/plugin-system/api.md#code">code</a>, or <<a href="../src/plugin-system/api.md#code">code</a>>{<a href="../src/plugin-system/api.md#code">code</a>, map}</<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+  }): <a href="../src/plugin-system/api.md#Async">Async</a>&lt;string | {code: string; map?: <a href="../src/plugin-system/api.md#SourceMapInput">SourceMapInput</a> | null}&gt;;</code></pre>
+<div class="inline-method"><p>Generate the code of an asset this resolver resolved with <code>load: true</code>, before it&#39;s transformed.
+Return the code, or <code>{code, map}</code>.</p>
 <b>Params:</b>
-<ul><li><b><code>args.asset</code></b>: <p>The asset to load: its <<a href="../src/plugin-system/api.md#code">code</a>>filePath</<a href="../src/plugin-system/api.md#code">code</a>>, <<a href="../src/plugin-system/api.md#code">code</a>>query</<a href="../src/plugin-system/api.md#code">code</a>>, <<a href="../src/plugin-system/api.md#code">code</a>>env</<a href="../src/plugin-system/api.md#code">code</a>> and tags are those it was resolved with.</p>
-</li><li><b><code>args.fs</code></b>: <p>For reading the files the <a href="../src/plugin-system/api.md#code">code</a> is generated from. A change to one loads and transforms the
-asset again, without resolving the dependencies on it again. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+<ul><li><b><code>args.asset</code></b>: <p>The asset to load: its <code>filePath</code>, <code>query</code>, <code>env</code> and tags are those it was resolved with.</p>
+</li><li><b><code>args.fs</code></b>: <p>For reading the files the code is generated from. A change to one loads and transforms the
+asset again, without resolving the dependencies on it again. See <code><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></code>.</p>
 </li></ul></div><pre class="interface"><code>  generate?(args: {
     dependency: <a href="../src/plugin-system/transformer.md#Dependency">Dependency</a>;
     importer: <a href="../src/plugin-system/transformer.md#Asset">Asset</a>;
@@ -121,12 +121,12 @@ asset again, without resolving the dependencies on it again. See <<a href="../sr
     options: <a href="../src/plugin-system/api.md#PluginOptions">PluginOptions</a>;
     fs: <a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a>;
   }): <a href="../src/plugin-system/linker.md#GeneratedModule">GeneratedModule</a>;</code></pre>
-<div class="inline-method"><p>Returns the module <<a href="../src/plugin-system/api.md#code">code</a>>importer</<a href="../src/plugin-system/api.md#code">code</a>> sees for <<a href="../src/plugin-system/api.md#code">code</a>>dependency</<a href="../src/plugin-system/api.md#code">code</a>>, which this resolver resolved with
-<<a href="../src/plugin-system/api.md#code">code</a>>generate: true</<a href="../src/plugin-system/api.md#code">code</a>>, generated from the complete bundle graph. Called after bundling, before
+<div class="inline-method"><p>Returns the module <code>importer</code> sees for <code>dependency</code>, which this resolver resolved with
+<code>generate: true</code>, generated from the complete bundle graph. Called after bundling, before
 packaging, once for each dependency resolved that way.</p>
 <b>Params:</b>
 <ul><li><b><code>args.fs</code></b>: <p>For reading the files the result depends on. A change to one names, links and packages every
-bundle again. See <<a href="../src/plugin-system/api.md#code">code</a>><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></<a href="../src/plugin-system/api.md#code">code</a>>.</p>
+bundle again. See <code><a href="../src/plugin-system/api.md#PluginFileSystem">PluginFileSystem</a></code>.</p>
 </li></ul></div><pre class="interface"><code>}</code></pre>
 
 
