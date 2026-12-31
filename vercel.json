@@ -1,4 +1,33 @@
 {
-	"version": 2,
-	"alias": ["v3.parceljs.org"]
+  "version": 2,
+  "alias": ["v3.parceljs.org"],
+  "routes": [
+    {
+      "src": "^/(?:(?:docs|(?:getting-started|migration|features|recipes|languages|plugin-system)/[^/.]+)/?)?$",
+      "headers": {"Vary": "Accept"},
+      "continue": true
+    },
+    {
+      "src": "^/(?:docs/?)?$",
+      "has": [
+        {"type": "header", "key": "accept", "value": ".*text/markdown.*"}
+      ],
+      "headers": {"Content-Type": "text/markdown; charset=utf-8"},
+      "dest": "/llms.txt"
+    },
+    {
+      "src": "^/getting-started/migration/?$",
+      "has": [
+        {"type": "header", "key": "accept", "value": ".*text/markdown.*"}
+      ],
+      "dest": "/migration/parcel-2.md"
+    },
+    {
+      "src": "^/(getting-started|migration|features|recipes|languages|plugin-system)/([^/.]+)/?$",
+      "has": [
+        {"type": "header", "key": "accept", "value": ".*text/markdown.*"}
+      ],
+      "dest": "/$1/$2.md"
+    }
+  ]
 }

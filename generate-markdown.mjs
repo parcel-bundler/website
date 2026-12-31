@@ -5,7 +5,8 @@
 //                              to plain markdown.
 //   dist/llms.txt              An index of the pages, in the order of the site's navigation.
 //
-// It also adds a <link rel="alternate" type="text/markdown"> to each page's HTML.
+// It also adds a <link rel="alternate" type="text/markdown"> to each page's HTML. The routes in
+// vercel.json serve the markdown at the page's own URL for requests with `Accept: text/markdown`.
 //
 // Usage: node generate-markdown.mjs [dist-dir]
 import fs from 'fs';
@@ -331,6 +332,18 @@ for (let file of fs.globSync('*/*.md', {cwd: SRC})) {
     );
   if (!pages.has(page) && !isRedirect())
     warn(`${file} is not in nav.html, so it has no markdown version`);
+}
+
+// The sections are listed in vercel.json, so a new one must be added there too.
+let {routes} = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'),
+);
+for (let page of pages) {
+  let url = `/${page}/`;
+  let route = routes.find(r => r.has && new RegExp(r.src).test(url));
+  let dest = route && url.replace(new RegExp(route.src), route.dest);
+  if (dest !== `/${page}.md`)
+    warn(`vercel.json does not serve ${page}.md for Accept: text/markdown`);
 }
 
 console.log(
