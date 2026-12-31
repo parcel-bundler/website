@@ -1,9 +1,12 @@
-// Generates versions of the docs that are easy for AI agents to read. Runs after `parcel build`.
+// Generates versions of the docs that are easy for AI agents to read, and the files crawlers use to
+// find pages. Runs after `parcel build`.
 //
 //   dist/<section>/<page>.md   Each docs page as plain markdown, e.g. /languages/css.md for
 //                              /languages/css/. Custom elements like <code-tabs> are converted
 //                              to plain markdown.
 //   dist/llms.txt              An index of the pages, in the order of the site's navigation.
+//   dist/sitemap.xml           The URL of every HTML page, including the blog.
+//   dist/robots.txt            Allows all crawlers, and links to the sitemap.
 //
 // It also adds a <link rel="alternate" type="text/markdown"> to each page's HTML. The routes in
 // vercel.json serve the markdown at the page's own URL for requests with `Accept: text/markdown`.
@@ -322,6 +325,38 @@ for (let section of sections) {
   }
 }
 fs.writeFileSync(path.join(DIST, 'llms.txt'), index);
+
+// Every page is an index.html, except for the 404 page. Redirects (e.g. /blog/) are left out.
+let urls = fs
+  .globSync('**/index.html', {cwd: DIST})
+  .filter(file => {
+    let html = fs.readFileSync(path.join(DIST, file), 'utf8');
+    return !/<meta http-equiv="?refresh\b/i.test(html);
+  })
+  .map(
+    file =>
+      `${SITE_URL}/${file
+        .split(path.sep)
+        .join('/')
+        .replace(/index\.html$/, '')}`,
+  )
+  .sort();
+fs.writeFileSync(
+  path.join(DIST, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n')}
+</urlset>
+`,
+);
+fs.writeFileSync(
+  path.join(DIST, 'robots.txt'),
+  `User-agent: *
+Allow: /
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`,
+);
 
 // Pages missing from the navigation would be silently left out.
 for (let file of fs.globSync('*/*.md', {cwd: SRC})) {
