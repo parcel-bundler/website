@@ -10,6 +10,7 @@
 //
 // It also adds a <link rel="alternate" type="text/markdown"> to each page's HTML. The routes in
 // vercel.json serve the markdown at the page's own URL for requests with `Accept: text/markdown`.
+// Every page in the sitemap gets a <link rel="canonical"> with the same URL.
 //
 // Usage: node generate-markdown.mjs [dist-dir]
 import fs from 'fs';
@@ -292,20 +293,14 @@ function firstSentence(s) {
 // OUTPUT
 // ---------------------------
 
-/** Adds a link to the markdown version of a page to its HTML. */
-function addAlternateLink(page) {
-  let file = path.join(DIST, page, 'index.html');
-  let html = fs.readFileSync(file, 'utf8');
-  if (html.includes('type="text/markdown"')) return;
+/** Adds a tag to the <head> of an HTML file in dist. */
+function addToHead(file, tag) {
+  let html = fs.readFileSync(path.join(DIST, file), 'utf8');
+  if (html.includes(tag)) return;
   // <head> tags are omitted in minified pages, so add it after the charset, which always exists.
-  let result = html.replace(
-    /<meta charset=[^>]*>/i,
-    charset =>
-      `${charset}<link rel="alternate" type="text/markdown" href="/${page}.md">`,
-  );
-  if (result === html)
-    throw new Error(`Could not add markdown link to ${file}`);
-  fs.writeFileSync(file, result);
+  let result = html.replace(/<meta charset=[^>]*>/i, charset => charset + tag);
+  if (result === html) throw new Error(`Could not add ${tag} to ${file}`);
+  fs.writeFileSync(path.join(DIST, file), result);
 }
 
 let index = `# Parcel
@@ -320,7 +315,10 @@ for (let section of sections) {
   for (let page of section.pages) {
     let {title, description, markdown} = toMarkdown(page);
     fs.writeFileSync(path.join(DIST, `${page}.md`), markdown);
-    addAlternateLink(page);
+    addToHead(
+      `${page}/index.html`,
+      `<link rel="alternate" type="text/markdown" href="/${page}.md">`,
+    );
     index += `- [${title}](${SITE_URL}/${page}.md)${description ? `: ${description}` : ''}\n`;
   }
 }
@@ -333,13 +331,16 @@ let urls = fs
     let html = fs.readFileSync(path.join(DIST, file), 'utf8');
     return !/<meta http-equiv="?refresh\b/i.test(html);
   })
-  .map(
-    file =>
-      `${SITE_URL}/${file
-        .split(path.sep)
-        .join('/')
-        .replace(/index\.html$/, '')}`,
-  )
+  .map(file => {
+    // Pages are also served without the trailing slash, and with index.html.
+    let page = file
+      .split(path.sep)
+      .join('/')
+      .replace(/index\.html$/, '');
+    let url = `${SITE_URL}/${page}`;
+    addToHead(file, `<link rel="canonical" href="${url}">`);
+    return url;
+  })
   .sort();
 fs.writeFileSync(
   path.join(DIST, 'sitemap.xml'),
