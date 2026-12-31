@@ -9,6 +9,29 @@ const posthtml = require('posthtml');
 const urls = require('posthtml-urls');
 const {urlJoin} = require('@parcel/utils');
 
+const V3_URL = 'https://v3.parceljs.org';
+
+// Pages that were moved or removed in the Parcel 3 docs, for the banner linking to them.
+// All others have the same URL. Pages without a replacement link to the docs home page.
+const V3_PAGES = {
+  '/404.html': null,
+  '/features/parcel-api/': null,
+  '/features/profiling/': null,
+  '/features/scope-hoisting/': '/features/tree-shaking/',
+  '/getting-started/migration/': '/migration/parcel-2/',
+  '/languages/elm/': null,
+  '/languages/glsl/': null,
+  '/languages/graphql/': null,
+  '/languages/vue/': null,
+  '/migration/parcel-1/': null,
+  '/plugin-system/bundler/': null,
+  '/plugin-system/compressor/': null,
+  '/plugin-system/packager/': null,
+  '/plugin-system/runtime/': null,
+  '/plugin-system/validator/': null,
+  '/recipes/web-extension/': null,
+};
+
 module.exports = function (eleventyConfig) {
   eleventyConfig.addPlugin(syntaxHighlight, {
     templateFormats: ["*"],
@@ -51,6 +74,14 @@ module.exports = function (eleventyConfig) {
 
   eleventyConfig.addFilter("pageUrl", function (page) {
     return page.url;
+  });
+
+  eleventyConfig.addFilter("v3Page", function (url) {
+    let v3Url = url in V3_PAGES ? V3_PAGES[url] : url;
+    return {
+      url: V3_URL + (v3Url || '/docs/'),
+      isSamePage: v3Url != null && url !== '/docs/',
+    };
   });
 
   eleventyConfig.addFilter("toISODate", function (date) {

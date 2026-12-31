@@ -1,0 +1,9 @@
+{% set v3 = page.url | v3Page %}
+<a href="{{ v3.url }}" class="v3-banner group block bg-gray-900 dark:bg-black text-white text-sm md:text-base text-center py-2.5 px-4 hover:bg-gray-800 dark:hover:bg-gray-900 transition-colors">
+  <span class="px-safe">
+    <span aria-hidden="true">🎉</span>
+    <strong class="font-semibold text-yellow-300">Parcel 3 alpha is here!</strong>
+    <span class="hidden sm:inline text-gray-300">You're viewing the docs for Parcel 2.</span>
+    <span class="font-medium whitespace-nowrap group-hover:underline">{% if v3.isSamePage %}View this page for Parcel 3{% else %}View the Parcel 3 docs{% endif %} →</span>
+  </span>
+</a>

@@ -1,0 +1,16 @@
+---
+permalink: /llms.txt
+eleventyExcludeFromCollections: true
+---
+# Parcel 2
+
+> Parcel is a zero configuration build tool for the web. These are the docs for Parcel 2, the current stable version.
+
+Check the version of `parcel` in the project's package.json before using these docs. Parcel 3, which is currently in alpha, differs in its configuration and plugin API. For Parcel 3, use https://v3.parceljs.org/llms.txt instead. To upgrade, see https://v3.parceljs.org/migration/parcel-2/.
+{% for tag in tagOrder %}
+## {{ tag }}
+
+{% for entry in collections[tag] | eleventyNavigation -%}
+- [{{ entry.title | striptags | trim | safe }}](https://parceljs.org{{ entry.url }})
+{% endfor -%}
+{% endfor %}
