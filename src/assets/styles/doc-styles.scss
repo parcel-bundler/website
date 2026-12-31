@@ -6,7 +6,9 @@
 @import "search.scss";
 
 html {
-  scroll-padding-top: 80px;
+  // The space taken by the banner above the fixed header, if the page has one.
+  --banner-height: 0px;
+  scroll-padding-top: calc(80px + var(--banner-height));
   color-scheme: light;
 }
 
@@ -265,9 +267,52 @@ body {
   @apply opacity-100;
 }
 
+.v3-banner {
+  position: relative;
+
+  // On small screens, the banner scrolls away and the header sticks to the top.
+  & ~ .parcel-docs-header {
+    position: sticky;
+  }
+
+  // The header takes up space when sticky, so only the gap below it is left.
+  & ~ .main-content {
+    margin-top: 14px;
+  }
+
+  // On large screens the navigation is fixed too, so the banner stays above everything.
+  @media (min-width: 1024px) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--banner-height);
+
+    & ~ .parcel-docs-header {
+      position: fixed;
+    }
+
+    & ~ .main-content {
+      margin-top: calc(80px + var(--banner-height));
+    }
+  }
+
+  @media print {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  html:has(.v3-banner) {
+    --banner-height: 44px;
+  }
+}
+
 .parcel-docs-header {
   position: fixed;
-  top: 0;
+  top: var(--banner-height);
   left: 0;
   z-index: 1;
 
@@ -380,7 +425,7 @@ body {
   top: 0;
   bottom: 0;
 
-  @apply w-64 px-3 py-8 right-full lg:right-auto lg:left-0 bg-white dark:bg-gray-800 lg:top-20;
+  @apply w-64 px-3 py-8 right-full lg:right-auto lg:left-0 bg-white dark:bg-gray-800;
   @include transition-colors;
 
   white-space: nowrap;
@@ -436,6 +481,10 @@ body {
     & li {
       @apply my-1;
     }
+  }
+
+  @media (min-width: 1024px) {
+    top: calc(80px + var(--banner-height));
   }
 
   .blog & > ul > li {
@@ -774,10 +823,10 @@ body {
 
   aside {
     position: fixed;
-    top: 80px;
+    top: calc(80px + var(--banner-height));
     right: 8px;
     overflow: auto;
-    max-height: calc(100vh - 80px);
+    max-height: calc(100vh - 80px - var(--banner-height));
     @apply w-56;
 
     @apply hidden xl:block;
