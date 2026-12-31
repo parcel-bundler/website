@@ -36,6 +36,9 @@
     </script>
   </head>
   <body{% if tags and tags.includes("Blog") %} class="blog"{% endif %}>
+    {% if not tags or not tags.includes("Blog") %}
+      {% include "v3-banner.njk" %}
+    {% endif %}
     <header class="parcel-docs-header">
       <div class="left">
         <button class="hamburger-button" aria-label="Open navigation panel" aria-pressed="false">
