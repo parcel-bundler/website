@@ -1031,6 +1031,28 @@ There are a few more things to consider in a real framework:
 - **Data** – Data that is loaded while pre-rendering is fixed until the next build. If your framework loads data during client side navigation, also decide whether it comes from the server or is saved in a file alongside each page.
 - **Command line** – To avoid users needing to configure this themselves, provide a command that runs both steps, e.g. `my-framework build`. `prerender-crawler` also has a JavaScript API.
 
+## React Server Components
+
+The framework in this guide renders the same components on the server and client. To build one with [React Server Components](rsc.md) instead, extend `@parcel/config-rsc` rather than `@parcel/config-default` in your framework's `parcelrc.json`, and update the target in your entry resolver:
+
+```javascript/2,5
+target: {
+  environment: 'node',
+  conditions: ['react-server'],
+  environments: {
+    browser: {
+      isomorphic: true,
+      // ...
+    },
+  },
+},
+```
+
+- The `react-server` condition builds your server code as Server Components.
+- The [`isomorphic`](../features/targets.md#isomorphic) option allows the server to run Client Components, in order to render them to HTML.
+
+Parcel handles directives such as `"use client"` and `"use server"`, so you don't need to implement your own server functions or client manifest. Use [`@parcel/rsc`](rsc.md#server-rendering) or `react-server-dom-parcel` to render pages in your framework's runtime.
+
 ## Publishing
 
 When you're ready to publish your framework, there are a few things to keep in mind.

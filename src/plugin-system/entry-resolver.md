@@ -148,6 +148,7 @@ All of the options are optional, and similar to the [target options](../features
 - <api-name js="shouldOptimize" rust="should_optimize" go="ShouldOptimize" swift="shouldOptimize"></api-name> – Whether to optimize the output. By default, this depends on the mode and the `--optimize` and `--no-optimize` CLI options.
 - <api-name js="defines" rust="define(name, value)" go="Defines" swift="defines"></api-name> – Global variables to replace with constants. See [Defines](#defines) below.
 - <api-name js="conditions" rust="conditions" go="Conditions" swift="conditions"></api-name> – Additional [conditions](../features/dependency-resolution.md#conditional-exports) to resolve `exports` in package.json with. In native plugins, conditions without a built-in flag are set using <api-name rust="custom_condition(name)" go="CustomConditions" swift="customConditions"></api-name>.
+- <api-name js="isomorphic" rust="isomorphic()" go="IsIsomorphic" swift="isIsomorphic"></api-name> – Whether servers also run the code built for this browser target, e.g. to render components to HTML. See [`isomorphic`](../features/targets.md#isomorphic).
 - <api-name js="environments" rust="environment_target(target)" go="Environments" swift="environments"></api-name> – The targets of code that runs in other environments. See below.
 
 The values of the CLI options are available to plugins as <api-name js="options.defaultTargetOptions" rust="options.dist_dir()" go="options.DistDir()" swift="options.distDir"></api-name>, in case your plugin needs to use them to compute other options.
