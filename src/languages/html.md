@@ -130,7 +130,7 @@ While other assets referenced from an HTML file will include a [content hash](..
 
 Links to URLs without a file extension, such as `/docs/` or `/api/users`, are left as is. These usually refer to routes handled by a server rather than files, so Parcel does not try to resolve them.
 
-The [`<meta http-equiv="refresh">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta/http-equiv#refresh) element is also supported. This redirects to another page after a delay, and the URL is processed just like a link.
+The [`<meta http-equiv="refresh">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/http-equiv#refresh) element is also supported. This redirects to another page after a delay, and the URL is processed just like a link.
 
 ```html
 <meta http-equiv="refresh" content="0; url=new-page.html" />
