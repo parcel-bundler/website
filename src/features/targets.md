@@ -466,6 +466,35 @@ if (__DEBUG__) {
 }
 ```
 
+### `isomorphic`
+
+Marks a browser target whose code also runs on the server, for example, components that are rendered to HTML before they are hydrated in the browser. By default, server code can only refer to browser code by URL. When the browser environment is `isomorphic`, the server can also import and run it. The server and the browser load the same bundles.
+
+This option is only supported for the `browser` context. It is usually set for the [environments](#environments-1) of a server target:
+
+```json
+{
+  "targets": {
+    "server": {
+      "context": "node",
+      "environments": {
+        "browser": {
+          "isomorphic": true
+        }
+      }
+    }
+  }
+}
+```
+
+```javascript
+import {render} from './client.js' with {env: 'browser'};
+
+let html = render();
+```
+
+This is enabled automatically when using `@parcel/config-rsc`. See [React Server Components](../recipes/rsc.md) for more details.
+
 ### `environments`
 
 Code in one target may depend on code that runs in another environment. For example, a server may import client code [using the `env` attribute](../languages/javascript.md#environments), a page may register a service worker, or an app built with [React Server Components](../recipes/rsc.md) includes code for both the server and client. By default, Parcel builds this code using a target based on the one that depends on it.
@@ -492,7 +521,7 @@ The `environments` option customizes the target for each of these environments. 
 }
 ```
 
-Each environment supports the `distDir`, `engines`, `outputFormat`, `includeNodeModules`, `conditions`, `publicUrl`, `defines`, and `optimize` options described above. Options that aren't specified are inherited from the parent target. Library targets may also use the `environments` option.
+Each environment supports the `distDir`, `engines`, `outputFormat`, `includeNodeModules`, `conditions`, `publicUrl`, `defines`, `isomorphic`, and `optimize` options described above. Options that aren't specified are inherited from the parent target. Library targets may also use the `environments` option.
 
 If an environment does not specify a different `distDir`, bundles for the server and browser are placed into `server` and `client` folders within it, so that your server code isn't publicly accessible.
 
